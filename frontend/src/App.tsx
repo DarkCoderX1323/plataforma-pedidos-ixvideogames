@@ -19,9 +19,9 @@ const accessories: Product[] = [
 ];
 
 const services = [
-  { name: "PlayStation 3", short: "PS3", detail: "Instalación y configuración de software compatible.", icon: "◉" },
-  { name: "Xbox 360", short: "XBOX 360", detail: "Liberación y configuración según el modelo de consola.", icon: "✕" },
-  { name: "PlayStation 4", short: "PS4", detail: "Configuración y orientación sobre compatibilidad.", icon: "△" },
+  { name: "PlayStation 3", short: "PS3", detail: "Instalación y configuración de software compatible.", icon: "◉", image: "/images/PS3Versions.webp" },
+  { name: "Xbox 360", short: "XBOX 360", detail: "Liberación y configuración según el modelo de consola.", icon: "✕", image: "/images/Xbox-360S-Console-Set.webp" },
+  { name: "PlayStation 4", short: "PS4", detail: "Configuración y orientación sobre compatibilidad.", icon: "△", image: "/images/PS4-Console-wDS4.webp" },
 ];
 
 function App() {
@@ -123,7 +123,7 @@ function HomeView({ onNavigate, onAdd }: { onNavigate: (view: View) => void; onA
 }
 
 function FlasingCard({ item }: { item: typeof services[number] }) {
-  return <article className="service-card"><div className="service-card-top"><span className="console-icon">{item.icon}</span><span className="service-tag">SERVICIO</span></div><div className="console-visual"><div className="console-device"><span>{item.short}</span></div></div><h3>Servicio para {item.name}</h3><p>{item.detail}</p><button className="button secondary full" onClick={() => alert("La solicitud de servicio se habilitará en la siguiente etapa.")}>Consultar servicio <span>→</span></button></article>;
+  return <article className="service-card"><div className="service-card-top"><span className="console-icon">{item.icon}</span><span className="service-tag">SERVICIO</span></div><div className="console-visual"><img src={item.image} alt={item.name + " con mando"} loading="lazy" /></div><h3>Servicio para {item.name}</h3><p>{item.detail}</p><button className="button secondary full" onClick={() => alert("La solicitud de servicio se habilitará en la siguiente etapa.")}>Consultar servicio <span>→</span></button></article>;
 }
 
 function FlashingView() {
