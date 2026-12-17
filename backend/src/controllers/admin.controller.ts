@@ -152,3 +152,67 @@ export async function deactivateProduct(req: Request, res: Response) {
     res.json({message:"Artículo desactivado."});
   } catch(error){fail(res,error);}
 }
+
+
+const categorySchema=z.object({nombre:z.string().trim().min(1).max(80),descripcion:z.string().max(2000).nullable().optional(),tipo:z.enum(["juego","producto","ambos"])});
+const contentSchema=z.object({juego_plataforma_id:z.number().int().positive(),nombre:z.string().trim().min(1).max(180),tipo:z.enum(["dlc","expansion","complemento_incluido"]),peso_mb:z.number().int().min(0).nullable().optional(),precio:z.number().min(0),precio_incluido:z.boolean().default(false)});
+const tariffSchema=z.object({plataforma:z.enum(["PS3","PS4","XBOX360"]),peso_min_mb:z.number().int().min(0),peso_max_mb:z.number().int().positive().nullable(),precio:z.number().min(0),activo:z.boolean().default(true)});
+const orderStatusSchema=z.object({estado:z.enum(["pendiente","contactado","confirmado","en_proceso","completado","cancelado"]),notas_admin:z.string().max(5000).nullable().optional()});
+
+export async function listCategories(_req:Request,res:Response){
+ if(!db(res))return;
+ try{const result=await pool!.query("SELECT id,nombre,descripcion,tipo,activo FROM categorias ORDER BY tipo,nombre");res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function createCategory(req:Request,res:Response){
+ if(!db(res))return;const parsed=categorySchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_CATEGORY",details:parsed.error.flatten().fieldErrors});return;}
+ try{const v=parsed.data;const result=await pool!.query("INSERT INTO categorias(nombre,descripcion,tipo) VALUES($1,$2,$3) RETURNING id",[v.nombre,v.descripcion??null,v.tipo]);res.status(201).json({id:result.rows[0].id});}catch(e){fail(res,e);}
+}
+export async function updateCategory(req:Request,res:Response){
+ if(!db(res))return;const parsed=categorySchema.partial().safeParse(req.body);if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_CATEGORY"});return;}
+ try{const fields=Object.entries(parsed.data);const values=fields.map(([,v])=>v);values.push(req.params.id);const result=await pool!.query(`UPDATE categorias SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")} WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Categoría actualizada."});}catch(e){fail(res,e);}
+}
+export async function deactivateCategory(req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("UPDATE categorias SET activo=FALSE WHERE id=$1 RETURNING id",[req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Categoría desactivada."});}catch(e){fail(res,e);}
+}
+export async function listContents(_req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query(`SELECT ca.id,ca.juego_plataforma_id,ca.nombre,ca.tipo,ca.peso_mb,ca.precio,ca.precio_incluido,ca.activo,j.nombre AS juego,jp.plataforma FROM contenidos_adicionales ca JOIN juegos_plataformas jp ON jp.id=ca.juego_plataforma_id JOIN juegos j ON j.id=jp.juego_id ORDER BY j.nombre,ca.nombre`);res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function createContent(req:Request,res:Response){
+ if(!db(res))return;const parsed=contentSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_CONTENT",details:parsed.error.flatten().fieldErrors});return;}
+ try{const v=parsed.data;const result=await pool!.query(`INSERT INTO contenidos_adicionales(juego_plataforma_id,nombre,tipo,peso_mb,precio,precio_incluido) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`,[v.juego_plataforma_id,v.nombre,v.tipo,v.peso_mb??null,v.precio,v.precio_incluido]);res.status(201).json({id:result.rows[0].id});}catch(e){fail(res,e);}
+}
+export async function updateContent(req:Request,res:Response){
+ if(!db(res))return;const parsed=contentSchema.omit({juego_plataforma_id:true}).partial().safeParse(req.body);if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_CONTENT"});return;}
+ try{const fields=Object.entries(parsed.data);const values=fields.map(([,v])=>v);values.push(req.params.id);const result=await pool!.query(`UPDATE contenidos_adicionales SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")},updated_at=NOW() WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Contenido actualizado."});}catch(e){fail(res,e);}
+}
+export async function deactivateContent(req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("UPDATE contenidos_adicionales SET activo=FALSE,updated_at=NOW() WHERE id=$1 RETURNING id",[req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Contenido desactivado."});}catch(e){fail(res,e);}
+}
+export async function listTariffs(_req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("SELECT id,plataforma,peso_min_mb,peso_max_mb,precio,activo FROM configuracion_tarifas ORDER BY plataforma,peso_min_mb");res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function createTariff(req:Request,res:Response){
+ if(!db(res))return;const parsed=tariffSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_TARIFF",details:parsed.error.flatten().fieldErrors});return;}
+ const v=parsed.data;if(v.peso_max_mb!==null&&v.peso_max_mb<=v.peso_min_mb){res.status(400).json({error:"INVALID_RANGE",message:"El peso máximo debe superar al mínimo."});return;}
+ try{const result=await pool!.query("INSERT INTO configuracion_tarifas(plataforma,peso_min_mb,peso_max_mb,precio,activo) VALUES($1,$2,$3,$4,$5) RETURNING id",[v.plataforma,v.peso_min_mb,v.peso_max_mb,v.precio,v.activo]);res.status(201).json({id:result.rows[0].id});}catch(e){fail(res,e);}
+}
+export async function updateTariff(req:Request,res:Response){
+ if(!db(res))return;const parsed=tariffSchema.partial().safeParse(req.body);if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_TARIFF"});return;}
+ const v=parsed.data;if(v.peso_min_mb!==undefined&&v.peso_max_mb!==undefined&&v.peso_max_mb!==null&&v.peso_max_mb<=v.peso_min_mb){res.status(400).json({error:"INVALID_RANGE"});return;}
+ try{const fields=Object.entries(v);const values=fields.map(([,x])=>x);values.push(req.params.id);const result=await pool!.query(`UPDATE configuracion_tarifas SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")} WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Tarifa actualizada."});}catch(e){fail(res,e);}
+}
+export async function listOrders(_req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("SELECT id,codigo,nombre_cliente,telefono_cliente,email_cliente,espacio_libre_mb,peso_total_mb,subtotal,total,estado,notas_cliente,notas_admin,created_at FROM pedidos ORDER BY created_at DESC LIMIT 250");res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function updateOrder(req:Request,res:Response){
+ if(!db(res))return;const parsed=orderStatusSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_ORDER",details:parsed.error.flatten().fieldErrors});return;}
+ try{const v=parsed.data;const result=await pool!.query("UPDATE pedidos SET estado=$1,notas_admin=COALESCE($2,notas_admin),usuario_responsable_id=$3,updated_at=NOW() WHERE id=$4 RETURNING id",[v.estado,v.notas_admin??null,req.authUser?.id??null,req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Pedido actualizado."});}catch(e){fail(res,e);}
+}
+export async function listUsers(_req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("SELECT u.id,u.nombre,u.email,u.activo,u.ultimo_acceso,u.created_at,r.nombre AS rol FROM usuarios u JOIN roles r ON r.id=u.rol_id ORDER BY u.created_at DESC");res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function updateUser(req:Request,res:Response){
+ if(!db(res))return;const schema=z.object({activo:z.boolean().optional(),rol:z.enum(["administrador","operador"]).optional()}).refine(v=>Object.keys(v).length>0);const parsed=schema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_USER"});return;}
+ if(String(req.params.id)===req.authUser?.id&&parsed.data.activo===false){res.status(400).json({error:"CANNOT_DISABLE_SELF"});return;}
+ try{const result=await pool!.query(`UPDATE usuarios u SET activo=COALESCE($1,u.activo),rol_id=COALESCE((SELECT id FROM roles WHERE nombre=$2),u.rol_id),updated_at=NOW() WHERE u.id=$3 RETURNING u.id`,[parsed.data.activo??null,parsed.data.rol??null,req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Usuario actualizado."});}catch(e){fail(res,e);}
+}
