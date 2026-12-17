@@ -4,6 +4,7 @@ import { getGames, getProducts, type ApiGame, type ApiProduct } from "./services
 const API_URL=(import.meta.env.VITE_API_URL??"http://localhost:4000").replace(/\/$/,"");
 type User={id:string;nombre:string;email:string;rol:string};
 type Stats={games:number;products:number;pendingOrders:number;users:number};
+type AdminRow=Record<string,unknown>;
 
 async function adminRequest<T>(path:string,options:RequestInit={}):Promise<T>{
  const response=await fetch(API_URL+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers??{})}});
@@ -19,10 +20,11 @@ export default function AdminApp(){
  const [password,setPassword]=useState("");
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
- const [section,setSection]=useState<"Resumen"|"Juegos"|"Artículos">("Resumen");
+ const [section,setSection]=useState<"Resumen"|"Juegos"|"Artículos"|"Categorías"|"Complementos"|"Tarifas"|"Pedidos"|"Usuarios">("Resumen");
  const [stats,setStats]=useState<Stats|null>(null);
  const [games,setGames]=useState<ApiGame[]>([]);
  const [products,setProducts]=useState<ApiProduct[]>([]);
+ const [records,setRecords]=useState<AdminRow[]>([]);
  const [notice,setNotice]=useState("");
  const [gameForm,setGameForm]=useState({nombre:"",plataforma:"PS4",precio_base:"5",peso_base_mb:"",portada_url:"",desarrollador:"",title_id:""});
  const [productForm,setProductForm]=useState({nombre:"",precio:"",stock:"",imagen_url:"",descripcion:""});
@@ -33,6 +35,7 @@ export default function AdminApp(){
  }
  useEffect(()=>{adminRequest<{user:User}>("/api/auth/me").then(({user:u})=>setUser(u)).catch(()=>setUser(null)).finally(()=>setChecking(false));},[]);
  useEffect(()=>{if(user)refresh().catch(e=>setError(e.message));},[user]);
+ useEffect(()=>{if(!user||["Resumen","Juegos","Artículos"].includes(section))return;const endpoint:Record<string,string>={"Categorías":"/api/admin/categories","Complementos":"/api/admin/contents","Tarifas":"/api/admin/tariffs","Pedidos":"/api/admin/orders","Usuarios":"/api/admin/users"};adminRequest<{data:AdminRow[]}>(endpoint[section]).then(r=>setRecords(r.data)).catch(e=>setError(e.message));},[user,section]);
  async function handleLogin(event:FormEvent){
   event.preventDefault();setBusy(true);setError("");
   try{const result=await adminRequest<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});setUser(result.user);setPassword("");}
@@ -83,7 +86,7 @@ export default function AdminApp(){
 
  return <div className="admin-shell">
   <aside className="admin-sidebar"><a className="admin-brand" href="/"><span className="brand-mark">IX</span><span>IX<span>VideoGames</span><small>ADMIN CONSOLE</small></span></a>
-   <div className="admin-nav-label">GESTIÓN</div>{(["Resumen","Juegos","Artículos"] as const).map(item=><button key={item} onClick={()=>{setSection(item);setError("");setNotice("");}} className={section===item?"admin-nav active":"admin-nav"}>{item==="Resumen"?"▦":item==="Juegos"?"▣":"◇"} {item}</button>)}
+   <div className="admin-nav-label">GESTIÓN</div>{(["Resumen","Juegos","Artículos","Categorías","Complementos","Tarifas","Pedidos","Usuarios"] as const).map(item=><button key={item} onClick={()=>{setSection(item);setError("");setNotice("");}} className={section===item?"admin-nav active":"admin-nav"}>{item==="Resumen"?"▦":item==="Juegos"?"▣":item==="Pedidos"?"▤":"◇"} {item}</button>)}
    <div className="admin-sidebar-bottom"><span>{user.nombre}</span><small>{user.email}</small><button onClick={logout}>Cerrar sesión ↗</button><a href="/">← Ir a la tienda</a></div>
   </aside>
   <main className="admin-main"><header className="admin-topbar"><div><span className="eyebrow">PANEL DE CONTROL</span><h1>{section}</h1></div><span className="admin-role">{user.rol}</span></header>
