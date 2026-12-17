@@ -204,7 +204,7 @@ function SectionHeading({ eyebrow, title, text, action, onAction }: { eyebrow: s
 }
 
 function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product) => void }) {
-  return <article className="product-card">
+  return <article className={product.platform ? "product-card game-product" : "product-card"}>
     <div className="product-image">
       {product.image ? <img src={product.image} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <div className="product-image-placeholder">IXV</div>}
       <span className="product-category">{product.platform ?? product.category}</span>
