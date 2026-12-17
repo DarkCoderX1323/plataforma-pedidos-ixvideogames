@@ -63,9 +63,9 @@ SELECT
   j.id, 'PS4', 'Edición estándar', l.title_id, l.peso_base_mb, l.peso_reportado_mb,
   l.precio, l.fuente, l.url_fuente, l.confianza, l.nota,
   TRUE,
-  CASE WHEN l.confianza = 'Alta' THEN 'verificado' ELSE 'parcial' END
+  'parcial'
 FROM lote l
-JOIN juegos j ON j.nombre = l.nombre
+JOIN insertar_juegos j ON j.nombre = l.nombre
 ON CONFLICT (juego_id, plataforma, edicion) DO UPDATE SET
   title_id = EXCLUDED.title_id,
   peso_base_mb = EXCLUDED.peso_base_mb,
