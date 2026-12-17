@@ -12,6 +12,7 @@ export interface ApiGame {
   nombre: string;
   descripcion: string | null;
   desarrollador: string | null;
+  publisher: string | null;
   anio_lanzamiento: number | null;
   categoria_id: number | null;
   categoria: string | null;
