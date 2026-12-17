@@ -6,8 +6,7 @@
 BEGIN;
 
 UPDATE juegos_plataformas AS jp
-SET portada_url = datos.portada_url,
-    actualizado_en = NOW()
+SET portada_url = datos.portada_url
 FROM (VALUES
   ('CUSA00606', 'https://media.cibby.app/games/13fa77ae-0881-4281-9124-01893442bcc6/media/b535d202-7ea3-4b7b-923d-fb9ceef3d212-ms228csj.jpg'), -- Assassin's Creed Unity
   ('CUSA00803', 'https://media.cibby.app/games/0b5c6aca-ae02-4ebc-a5d1-97e4aa21a3b6/media/0169ab9b-8fcc-4c6e-87ff-b4e96aed412d.jpg'), -- Call of Duty Advanced Warfare
