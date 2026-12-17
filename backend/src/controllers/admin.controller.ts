@@ -59,7 +59,14 @@ export async function createGame(req: Request, res: Response) {
     await client.query("BEGIN");
     const game = await client.query(
       `INSERT INTO juegos (nombre, descripcion, desarrollador, anio_lanzamiento, categoria_id)
-       VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (nombre) DO UPDATE SET
+         descripcion=COALESCE(EXCLUDED.descripcion,juegos.descripcion),
+         desarrollador=COALESCE(EXCLUDED.desarrollador,juegos.desarrollador),
+         anio_lanzamiento=COALESCE(EXCLUDED.anio_lanzamiento,juegos.anio_lanzamiento),
+         categoria_id=COALESCE(EXCLUDED.categoria_id,juegos.categoria_id),
+         updated_at=NOW()
+       RETURNING id`,
       [v.nombre, v.descripcion ?? null, v.desarrollador ?? null, v.anio_lanzamiento ?? null, v.categoria_id ?? null]
     );
     const version = await client.query(
