@@ -5,7 +5,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   CORS_ORIGIN: z.string().url().default("http://localhost:5173"),
-  DATABASE_URL: z.string().optional()
+  DATABASE_URL: z.string().optional(),
+  AUTH_SECRET: z.string().min(32).optional()
 });
 
 const parsed = envSchema.safeParse(process.env);
