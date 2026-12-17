@@ -15,7 +15,7 @@ WITH lote (
     (
       'Grand Theft Auto V', 2013, 'Rockstar North', 'Rockstar Games',
       '545408A7', 'Acción',
-      NULL, NULL, 'Baja', 3.00,
+      NULL::INTEGER, NULL::INTEGER, 'Baja', 3.00,
       'ConsoleMods Wiki / Xbox 360 Title ID list',
       'https://consolemods.org/wiki/Xbox_360:List_of_Every_Xbox_360_Title_ID',
       'Title ID 545408A7. Peso de instalación de esta copia pendiente de verificar. Portada pendiente de URL directa.'
@@ -23,7 +23,7 @@ WITH lote (
     (
       'Need for Speed: Most Wanted', 2005, 'EA Black Box', 'Electronic Arts',
       '454107D9', 'Carreras',
-      NULL, NULL, 'Baja', 3.00,
+      NULL::INTEGER, NULL::INTEGER, 'Baja', 3.00,
       'ConsoleMods Wiki / Xbox 360 Title ID list',
       'https://consolemods.org/wiki/Xbox_360:List_of_Every_Xbox_360_Title_ID',
       'Versión original de 2005, no confundir con Most Wanted (2012), cuyo Title ID es 45410961. Peso pendiente. Portada de Xbox 360 localizada en MobyGames, falta URL directa verificable.'
@@ -31,7 +31,7 @@ WITH lote (
     (
       'Pro Evolution Soccer 2018', 2017, 'PES Productions', 'Konami',
       '4A3007D3', 'Deportes',
-      NULL, NULL, 'Media', 3.00,
+      NULL::INTEGER, NULL::INTEGER, 'Media', 3.00,
       'ConsoleMods Wiki / Xbox 360 Title ID list',
       'https://consolemods.org/wiki/Xbox_360:List_of_Every_Xbox_360_Title_ID',
       'Title ID 4A3007D3 (variante Konami JO-2003). Peso de instalación pendiente de verificar. Portada pendiente de URL directa.'
