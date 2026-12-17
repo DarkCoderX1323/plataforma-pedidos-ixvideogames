@@ -8,27 +8,32 @@ export interface GameFilters {
   offset: number;
 }
 
-export async function findGames(filters: GameFilters) {
-  if (!pool) throw new Error("DATABASE_NOT_CONFIGURED");
+type GameFilterValues = Pick<GameFilters, "platform" | "categoryId" | "search">;
 
+function buildGameConditions(filters: GameFilterValues) {
   const values: unknown[] = [];
   const conditions = ["jp.activo = TRUE", "j.activo = TRUE"];
 
   if (filters.platform) {
     values.push(filters.platform);
-    conditions.push(`jp.plataforma = ${values.length}`);
+    conditions.push("jp.plataforma = $" + values.length);
   }
-
   if (filters.categoryId) {
     values.push(filters.categoryId);
-    conditions.push(`j.categoria_id = ${values.length}`);
+    conditions.push("j.categoria_id = $" + values.length);
   }
-
   if (filters.search) {
-    values.push(`%${filters.search}%`);
-    conditions.push(`j.nombre ILIKE ${values.length}`);
+    values.push("%" + filters.search + "%");
+    conditions.push("j.nombre ILIKE $" + values.length);
   }
 
+  return { values, where: conditions.join(" AND ") };
+}
+
+export async function findGames(filters: GameFilters) {
+  if (!pool) throw new Error("DATABASE_NOT_CONFIGURED");
+
+  const { values, where } = buildGameConditions(filters);
   values.push(filters.limit);
   const limitParam = values.length;
   values.push(filters.offset);
@@ -53,39 +58,24 @@ export async function findGames(filters: GameFilters) {
      FROM juegos_plataformas jp
      INNER JOIN juegos j ON j.id = jp.juego_id
      LEFT JOIN categorias c ON c.id = j.categoria_id
-     WHERE ${conditions.join(" AND ")}
+     WHERE ${where}
      ORDER BY j.nombre ASC, jp.plataforma ASC
-     LIMIT ${limitParam} OFFSET ${offsetParam}`,
+     LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
   );
 
   return result.rows;
 }
 
-export async function findGameCount(filters: Omit<GameFilters, "limit" | "offset">) {
+export async function findGameCount(filters: GameFilterValues) {
   if (!pool) throw new Error("DATABASE_NOT_CONFIGURED");
 
-  const values: unknown[] = [];
-  const conditions = ["jp.activo = TRUE", "j.activo = TRUE"];
-
-  if (filters.platform) {
-    values.push(filters.platform);
-    conditions.push(`jp.plataforma = ${values.length}`);
-  }
-  if (filters.categoryId) {
-    values.push(filters.categoryId);
-    conditions.push(`j.categoria_id = ${values.length}`);
-  }
-  if (filters.search) {
-    values.push(`%${filters.search}%`);
-    conditions.push(`j.nombre ILIKE ${values.length}`);
-  }
-
+  const { values, where } = buildGameConditions(filters);
   const result = await pool.query(
     `SELECT COUNT(*)::int AS total
      FROM juegos_plataformas jp
      INNER JOIN juegos j ON j.id = jp.juego_id
-     WHERE ${conditions.join(" AND ")}`,
+     WHERE ${where}`,
     values
   );
 
