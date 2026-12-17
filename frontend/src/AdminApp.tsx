@@ -25,6 +25,7 @@ export default function AdminApp(){
  const [games,setGames]=useState<ApiGame[]>([]);
  const [products,setProducts]=useState<ApiProduct[]>([]);
  const [records,setRecords]=useState<AdminRow[]>([]);
+ const [categoryOptions,setCategoryOptions]=useState<{id:number;nombre:string;tipo:string}[]>([]);
  const [notice,setNotice]=useState("");
  const [gameForm,setGameForm]=useState({nombre:"",plataforma:"PS4",precio_base:"5",peso_base_mb:"",portada_url:"",desarrollador:"",title_id:""});
  const [productForm,setProductForm]=useState({nombre:"",precio:"",stock:"",imagen_url:"",descripcion:""});
@@ -38,7 +39,7 @@ export default function AdminApp(){
   setStats(summary);setGames(gameRows);setProducts(productRows);
  }
  useEffect(()=>{adminRequest<{user:User}>("/api/auth/me").then(({user:u})=>setUser(u)).catch(()=>setUser(null)).finally(()=>setChecking(false));},[]);
- useEffect(()=>{if(user)refresh().catch(e=>setError(e.message));},[user]);
+ useEffect(()=>{if(user){refresh().catch(e=>setError(e.message));adminRequest<{data:{id:number;nombre:string;tipo:string}[]}>("/api/admin/categories").then(r=>setCategoryOptions(r.data)).catch(()=>{});}},[user]);
  useEffect(()=>{if(!user||["Resumen","Juegos","Artículos"].includes(section))return;const endpoint:Record<string,string>={"Categorías":"/api/admin/categories","Complementos":"/api/admin/contents","Tarifas":"/api/admin/tariffs","Pedidos":"/api/admin/orders","Usuarios":"/api/admin/users"};adminRequest<{data:AdminRow[]}>(endpoint[section]).then(r=>setRecords(r.data)).catch(e=>setError(e.message));},[user,section]);
  async function handleLogin(event:FormEvent){
   event.preventDefault();setBusy(true);setError("");
@@ -108,7 +109,7 @@ export default function AdminApp(){
   {editingGame&&<div className="admin-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditingGame(null);}}><section className="admin-edit-modal"><header><div><span className="eyebrow">CATÁLOGO · EDICIÓN COMPLETA</span><h2>Editar videojuego</h2></div><button type="button" onClick={()=>setEditingGame(null)}>✕</button></header><form className="admin-form-grid" onSubmit={saveGameEdit}>
    <label>Nombre<input required value={gameEditForm.nombre} onChange={e=>setGameEditForm({...gameEditForm,nombre:e.target.value})}/></label><label>Plataforma<select value={gameEditForm.plataforma} onChange={e=>setGameEditForm({...gameEditForm,plataforma:e.target.value})}><option>PS3</option><option>PS4</option><option value="XBOX360">Xbox 360</option></select></label>
    <label>Desarrollador<input value={gameEditForm.desarrollador} onChange={e=>setGameEditForm({...gameEditForm,desarrollador:e.target.value})}/></label><label>Publisher / Editora<input value={gameEditForm.publisher} onChange={e=>setGameEditForm({...gameEditForm,publisher:e.target.value})}/></label><label>Año<input type="number" min="1970" max="2100" value={gameEditForm.anio_lanzamiento} onChange={e=>setGameEditForm({...gameEditForm,anio_lanzamiento:e.target.value})}/></label>
-   <label>Categoría (ID)<input type="number" min="1" value={gameEditForm.categoria_id} onChange={e=>setGameEditForm({...gameEditForm,categoria_id:e.target.value})}/></label><label>Edición<input value={gameEditForm.edicion} onChange={e=>setGameEditForm({...gameEditForm,edicion:e.target.value})}/></label>
+   <label>Categoría<select value={gameEditForm.categoria_id} onChange={e=>setGameEditForm({...gameEditForm,categoria_id:e.target.value})}><option value="">Sin categoría</option>{categoryOptions.filter(x=>x.tipo==="juego"||x.tipo==="ambos").map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label><label>Edición<input value={gameEditForm.edicion} onChange={e=>setGameEditForm({...gameEditForm,edicion:e.target.value})}/></label>
    <label>Title ID / CUSA<input value={gameEditForm.title_id} onChange={e=>setGameEditForm({...gameEditForm,title_id:e.target.value})}/></label><label>Peso base (MB)<input type="number" min="1" value={gameEditForm.peso_base_mb} onChange={e=>setGameEditForm({...gameEditForm,peso_base_mb:e.target.value})}/></label>
    <label>Precio (S/)<input required type="number" min="0" step=".5" value={gameEditForm.precio_base} onChange={e=>setGameEditForm({...gameEditForm,precio_base:e.target.value})}/></label>
    <label className="wide">Descripción<textarea rows={3} value={gameEditForm.descripcion} onChange={e=>setGameEditForm({...gameEditForm,descripcion:e.target.value})}/></label>
@@ -118,7 +119,7 @@ export default function AdminApp(){
   </form></section></div>}
   {editingProduct&&<div className="admin-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditingProduct(null);}}><section className="admin-edit-modal"><header><div><span className="eyebrow">CATÁLOGO · ARTÍCULOS</span><h2>Editar artículo</h2></div><button type="button" onClick={()=>setEditingProduct(null)}>✕</button></header><form className="admin-form-grid" onSubmit={saveProductEdit}>
    <label>Nombre<input required value={productEditForm.nombre} onChange={e=>setProductEditForm({...productEditForm,nombre:e.target.value})}/></label><label>Precio (S/)<input required type="number" min="0" step=".5" value={productEditForm.precio} onChange={e=>setProductEditForm({...productEditForm,precio:e.target.value})}/></label>
-   <label>Stock<input type="number" min="0" value={productEditForm.stock} onChange={e=>setProductEditForm({...productEditForm,stock:e.target.value})}/></label><label>Categoría (ID)<input type="number" min="1" value={productEditForm.categoria_id} onChange={e=>setProductEditForm({...productEditForm,categoria_id:e.target.value})}/></label>
+   <label>Stock<input type="number" min="0" value={productEditForm.stock} onChange={e=>setProductEditForm({...productEditForm,stock:e.target.value})}/></label><label>Categoría<select value={productEditForm.categoria_id} onChange={e=>setProductEditForm({...productEditForm,categoria_id:e.target.value})}><option value="">Sin categoría</option>{categoryOptions.filter(x=>x.tipo==="producto"||x.tipo==="ambos").map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
    <label className="wide">Descripción<textarea rows={3} value={productEditForm.descripcion} onChange={e=>setProductEditForm({...productEditForm,descripcion:e.target.value})}/></label><label className="wide">URL de imagen<input type="url" value={productEditForm.imagen_url} onChange={e=>setProductEditForm({...productEditForm,imagen_url:e.target.value})}/></label>
    <div className="admin-cover-preview">{productEditForm.imagen_url?<img src={productEditForm.imagen_url} alt="Vista previa de imagen"/>:<span>Sin imagen asignada</span>}</div>
    <footer className="admin-modal-actions"><button type="button" onClick={()=>setEditingProduct(null)}>Cancelar</button><button className="button primary">Guardar cambios</button></footer>
