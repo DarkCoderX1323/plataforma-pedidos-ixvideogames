@@ -30,7 +30,7 @@ export default function AdminApp(){
  const [productForm,setProductForm]=useState({nombre:"",precio:"",stock:"",imagen_url:"",descripcion:""});
  const [editingGame,setEditingGame]=useState<ApiGame|null>(null);
  const [editingProduct,setEditingProduct]=useState<ApiProduct|null>(null);
- const [gameEditForm,setGameEditForm]=useState({nombre:"",descripcion:"",desarrollador:"",anio_lanzamiento:"",categoria_id:"",plataforma:"PS4",edicion:"",title_id:"",peso_base_mb:"",precio_base:"",portada_url:""});
+ const [gameEditForm,setGameEditForm]=useState({nombre:"",descripcion:"",desarrollador:"",publisher:"",anio_lanzamiento:"",categoria_id:"",plataforma:"PS4",edicion:"",title_id:"",peso_base_mb:"",precio_base:"",portada_url:""});
  const [productEditForm,setProductEditForm]=useState({nombre:"",descripcion:"",precio:"",stock:"",imagen_url:"",categoria_id:""});
 
  async function refresh(){
@@ -63,11 +63,11 @@ export default function AdminApp(){
  }
  async function editGame(game:ApiGame){
   setEditingGame(game);
-  setGameEditForm({nombre:game.nombre??"",descripcion:game.descripcion??"",desarrollador:game.desarrollador??"",anio_lanzamiento:game.anio_lanzamiento?.toString()??"",categoria_id:game.categoria_id?.toString()??"",plataforma:game.plataforma??"PS4",edicion:game.edicion??"",title_id:game.title_id??"",peso_base_mb:game.peso_base_mb?.toString()??"",precio_base:String(game.precio_base??""),portada_url:game.portada_url??""});
+  setGameEditForm({nombre:game.nombre??"",descripcion:game.descripcion??"",desarrollador:game.desarrollador??"",publisher:game.publisher??"",anio_lanzamiento:game.anio_lanzamiento?.toString()??"",categoria_id:game.categoria_id?.toString()??"",plataforma:game.plataforma??"PS4",edicion:game.edicion??"",title_id:game.title_id??"",peso_base_mb:game.peso_base_mb?.toString()??"",precio_base:String(game.precio_base??""),portada_url:game.portada_url??""});
  }
  async function saveGameEdit(event:FormEvent){
   event.preventDefault();if(!editingGame)return;
-  try{await adminRequest("/api/admin/games/"+editingGame.version_id,{method:"PATCH",body:JSON.stringify({nombre:gameEditForm.nombre,descripcion:gameEditForm.descripcion||null,desarrollador:gameEditForm.desarrollador||null,anio_lanzamiento:gameEditForm.anio_lanzamiento?Number(gameEditForm.anio_lanzamiento):null,categoria_id:gameEditForm.categoria_id?Number(gameEditForm.categoria_id):null,plataforma:gameEditForm.plataforma,edicion:gameEditForm.edicion||null,title_id:gameEditForm.title_id||null,peso_base_mb:gameEditForm.peso_base_mb?Number(gameEditForm.peso_base_mb):null,precio_base:Number(gameEditForm.precio_base),portada_url:gameEditForm.portada_url||null})});setEditingGame(null);setNotice("Videojuego actualizado.");await refresh();}
+  try{await adminRequest("/api/admin/games/"+editingGame.version_id,{method:"PATCH",body:JSON.stringify({nombre:gameEditForm.nombre,descripcion:gameEditForm.descripcion||null,desarrollador:gameEditForm.desarrollador||null,publisher:gameEditForm.publisher||null,anio_lanzamiento:gameEditForm.anio_lanzamiento?Number(gameEditForm.anio_lanzamiento):null,categoria_id:gameEditForm.categoria_id?Number(gameEditForm.categoria_id):null,plataforma:gameEditForm.plataforma,edicion:gameEditForm.edicion||null,title_id:gameEditForm.title_id||null,peso_base_mb:gameEditForm.peso_base_mb?Number(gameEditForm.peso_base_mb):null,precio_base:Number(gameEditForm.precio_base),portada_url:gameEditForm.portada_url||null})});setEditingGame(null);setNotice("Videojuego actualizado.");await refresh();}
   catch(e){setError(e instanceof Error?e.message:"No se pudo actualizar.");}
  }
  async function editProduct(product:ApiProduct){
@@ -107,7 +107,7 @@ export default function AdminApp(){
 
   {editingGame&&<div className="admin-modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setEditingGame(null);}}><section className="admin-edit-modal"><header><div><span className="eyebrow">CATÁLOGO · EDICIÓN COMPLETA</span><h2>Editar videojuego</h2></div><button type="button" onClick={()=>setEditingGame(null)}>✕</button></header><form className="admin-form-grid" onSubmit={saveGameEdit}>
    <label>Nombre<input required value={gameEditForm.nombre} onChange={e=>setGameEditForm({...gameEditForm,nombre:e.target.value})}/></label><label>Plataforma<select value={gameEditForm.plataforma} onChange={e=>setGameEditForm({...gameEditForm,plataforma:e.target.value})}><option>PS3</option><option>PS4</option><option value="XBOX360">Xbox 360</option></select></label>
-   <label>Desarrollador<input value={gameEditForm.desarrollador} onChange={e=>setGameEditForm({...gameEditForm,desarrollador:e.target.value})}/></label><label>Año<input type="number" min="1970" max="2100" value={gameEditForm.anio_lanzamiento} onChange={e=>setGameEditForm({...gameEditForm,anio_lanzamiento:e.target.value})}/></label>
+   <label>Desarrollador<input value={gameEditForm.desarrollador} onChange={e=>setGameEditForm({...gameEditForm,desarrollador:e.target.value})}/></label><label>Publisher / Editora<input value={gameEditForm.publisher} onChange={e=>setGameEditForm({...gameEditForm,publisher:e.target.value})}/></label><label>Año<input type="number" min="1970" max="2100" value={gameEditForm.anio_lanzamiento} onChange={e=>setGameEditForm({...gameEditForm,anio_lanzamiento:e.target.value})}/></label>
    <label>Categoría (ID)<input type="number" min="1" value={gameEditForm.categoria_id} onChange={e=>setGameEditForm({...gameEditForm,categoria_id:e.target.value})}/></label><label>Edición<input value={gameEditForm.edicion} onChange={e=>setGameEditForm({...gameEditForm,edicion:e.target.value})}/></label>
    <label>Title ID / CUSA<input value={gameEditForm.title_id} onChange={e=>setGameEditForm({...gameEditForm,title_id:e.target.value})}/></label><label>Peso base (MB)<input type="number" min="1" value={gameEditForm.peso_base_mb} onChange={e=>setGameEditForm({...gameEditForm,peso_base_mb:e.target.value})}/></label>
    <label>Precio (S/)<input required type="number" min="0" step=".5" value={gameEditForm.precio_base} onChange={e=>setGameEditForm({...gameEditForm,precio_base:e.target.value})}/></label>
