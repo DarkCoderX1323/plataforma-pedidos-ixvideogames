@@ -1,0 +1,96 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { getGames, getProducts, type ApiGame, type ApiProduct } from "./services/api";
+
+const API_URL=(import.meta.env.VITE_API_URL??"http://localhost:4000").replace(/\/$/,"");
+type User={id:string;nombre:string;email:string;rol:string};
+type Stats={games:number;products:number;pendingOrders:number;users:number};
+
+async function adminRequest<T>(path:string,options:RequestInit={}):Promise<T>{
+ const response=await fetch(API_URL+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers??{})}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(data.message??"No se pudo completar la operación.");
+ return data as T;
+}
+
+export default function AdminApp(){
+ const [user,setUser]=useState<User|null>(null);
+ const [checking,setChecking]=useState(true);
+ const [email,setEmail]=useState("");
+ const [password,setPassword]=useState("");
+ const [error,setError]=useState("");
+ const [busy,setBusy]=useState(false);
+ const [section,setSection]=useState<"Resumen"|"Juegos"|"Artículos">("Resumen");
+ const [stats,setStats]=useState<Stats|null>(null);
+ const [games,setGames]=useState<ApiGame[]>([]);
+ const [products,setProducts]=useState<ApiProduct[]>([]);
+ const [notice,setNotice]=useState("");
+ const [gameForm,setGameForm]=useState({nombre:"",plataforma:"PS4",precio_base:"5",peso_base_mb:"",portada_url:"",desarrollador:"",title_id:""});
+ const [productForm,setProductForm]=useState({nombre:"",precio:"",stock:"",imagen_url:"",descripcion:""});
+
+ async function refresh(){
+  const [summary,gameRows,productRows]=await Promise.all([adminRequest<Stats>("/api/admin/dashboard"),getGames(),getProducts()]);
+  setStats(summary);setGames(gameRows);setProducts(productRows);
+ }
+ useEffect(()=>{adminRequest<{user:User}>("/api/auth/me").then(({user:u})=>setUser(u)).catch(()=>setUser(null)).finally(()=>setChecking(false));},[]);
+ useEffect(()=>{if(user)refresh().catch(e=>setError(e.message));},[user]);
+ async function handleLogin(event:FormEvent){
+  event.preventDefault();setBusy(true);setError("");
+  try{const result=await adminRequest<{user:User}>("/api/auth/login",{method:"POST",body:JSON.stringify({email,password})});setUser(result.user);setPassword("");}
+  catch(e){setError(e instanceof Error?e.message:"No se pudo iniciar sesión.");}
+  finally{setBusy(false);}
+ }
+ async function logout(){await adminRequest("/api/auth/logout",{method:"POST"}).catch(()=>{});setUser(null);setStats(null);}
+ async function addGame(event:FormEvent){
+  event.preventDefault();setError("");setNotice("");
+  try{
+   await adminRequest("/api/admin/games",{method:"POST",body:JSON.stringify({nombre:gameForm.nombre,plataforma:gameForm.plataforma,precio_base:Number(gameForm.precio_base),peso_base_mb:gameForm.peso_base_mb?Number(gameForm.peso_base_mb):null,portada_url:gameForm.portada_url||null,desarrollador:gameForm.desarrollador||null,title_id:gameForm.title_id||null})});
+   setGameForm({nombre:"",plataforma:"PS4",precio_base:"5",peso_base_mb:"",portada_url:"",desarrollador:"",title_id:""});setNotice("Videojuego registrado correctamente.");await refresh();
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo registrar el juego.");}
+ }
+ async function addProduct(event:FormEvent){
+  event.preventDefault();setError("");setNotice("");
+  try{
+   await adminRequest("/api/admin/products",{method:"POST",body:JSON.stringify({nombre:productForm.nombre,precio:Number(productForm.precio),stock:productForm.stock===""?null:Number(productForm.stock),imagen_url:productForm.imagen_url||null,descripcion:productForm.descripcion||null})});
+   setProductForm({nombre:"",precio:"",stock:"",imagen_url:"",descripcion:""});setNotice("Artículo registrado correctamente.");await refresh();
+  }catch(e){setError(e instanceof Error?e.message:"No se pudo registrar el artículo.");}
+ }
+ async function editGame(game:ApiGame){
+  const price=window.prompt("Nuevo precio (S/):",String(game.precio_base??""));if(price===null)return;
+  const weight=window.prompt("Nuevo peso en MB (vacío = pendiente):",String(game.peso_base_mb??""));if(weight===null)return;
+  try{await adminRequest("/api/admin/games/"+game.version_id,{method:"PATCH",body:JSON.stringify({precio_base:Number(price),peso_base_mb:weight.trim()?Number(weight):null})});setNotice("Videojuego actualizado.");await refresh();}
+  catch(e){setError(e instanceof Error?e.message:"No se pudo actualizar.");}
+ }
+ async function editProduct(product:ApiProduct){
+  const price=window.prompt("Nuevo precio (S/):",String(product.precio));if(price===null)return;
+  const stock=window.prompt("Nuevo stock (vacío = no controlar):",String(product.stock??""));if(stock===null)return;
+  try{await adminRequest("/api/admin/products/"+product.id,{method:"PATCH",body:JSON.stringify({precio:Number(price),stock:stock.trim()?Number(stock):null})});setNotice("Artículo actualizado.");await refresh();}
+  catch(e){setError(e instanceof Error?e.message:"No se pudo actualizar.");}
+ }
+ async function deactivate(path:string,label:string){
+  if(!window.confirm("¿Desactivar este registro? No se borrará del historial."))return;
+  try{await adminRequest(path,{method:"DELETE"});setNotice(label+" desactivado.");await refresh();}
+  catch(e){setError(e instanceof Error?e.message:"No se pudo desactivar.");}
+ }
+
+ if(checking)return <div className="admin-loading">Verificando sesión…</div>;
+ if(!user)return <main className="admin-login-shell"><form className="admin-login-card" onSubmit={handleLogin}>
+  <div className="brand-mark">IX</div><span className="eyebrow">IXVIDEOGAMES · CONTROL INTERNO</span><h1>Acceso administrativo</h1><p>Ingresa con una cuenta autorizada para gestionar el catálogo y la operación.</p>
+  <label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@tudominio.com"/></label>
+  <label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Tu contraseña"/></label>
+  {error&&<div className="admin-alert">{error}</div>}<button className="button primary full" disabled={busy}>{busy?"Ingresando…":"Iniciar sesión"} <span>→</span></button>
+  <a href="/" className="admin-back">← Volver a la tienda</a>
+ </form></main>;
+
+ return <div className="admin-shell">
+  <aside className="admin-sidebar"><a className="admin-brand" href="/"><span className="brand-mark">IX</span><span>IX<span>VideoGames</span><small>ADMIN CONSOLE</small></span></a>
+   <div className="admin-nav-label">GESTIÓN</div>{(["Resumen","Juegos","Artículos"] as const).map(item=><button key={item} onClick={()=>{setSection(item);setError("");setNotice("");}} className={section===item?"admin-nav active":"admin-nav"}>{item==="Resumen"?"▦":item==="Juegos"?"▣":"◇"} {item}</button>)}
+   <div className="admin-sidebar-bottom"><span>{user.nombre}</span><small>{user.email}</small><button onClick={logout}>Cerrar sesión ↗</button><a href="/">← Ir a la tienda</a></div>
+  </aside>
+  <main className="admin-main"><header className="admin-topbar"><div><span className="eyebrow">PANEL DE CONTROL</span><h1>{section}</h1></div><span className="admin-role">{user.rol}</span></header>
+   {error&&<div className="admin-alert">{error}</div>}{notice&&<div className="admin-notice">{notice}</div>}
+   {section==="Resumen"&&<><p className="admin-intro">Estado general de IXVideoGames. Los cambios del catálogo se guardan directamente en PostgreSQL.</p><div className="admin-stat-grid">{[["Versiones de juegos",stats?.games??"—"],["Artículos activos",stats?.products??"—"],["Pedidos por atender",stats?.pendingOrders??"—"],["Usuarios activos",stats?.users??"—"]].map(([label,value])=><article className="admin-stat" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div><section className="admin-panel"><h2>Acciones rápidas</h2><div className="admin-quick-actions"><button onClick={()=>setSection("Juegos")}>＋ Gestionar videojuegos</button><button onClick={()=>setSection("Artículos")}>＋ Gestionar artículos</button></div></section></>}
+   {section==="Juegos"&&<><section className="admin-panel"><h2>Registrar versión de videojuego</h2><form className="admin-form-grid" onSubmit={addGame}><label>Nombre<input required value={gameForm.nombre} onChange={e=>setGameForm({...gameForm,nombre:e.target.value})}/></label><label>Plataforma<select value={gameForm.plataforma} onChange={e=>setGameForm({...gameForm,plataforma:e.target.value})}><option>PS4</option><option>PS3</option><option value="XBOX360">Xbox 360</option></select></label><label>Precio (S/)<input required type="number" min="0" step=".5" value={gameForm.precio_base} onChange={e=>setGameForm({...gameForm,precio_base:e.target.value})}/></label><label>Peso (MB)<input type="number" min="1" value={gameForm.peso_base_mb} onChange={e=>setGameForm({...gameForm,peso_base_mb:e.target.value})}/></label><label>Desarrollador<input value={gameForm.desarrollador} onChange={e=>setGameForm({...gameForm,desarrollador:e.target.value})}/></label><label>Title ID / CUSA<input value={gameForm.title_id} onChange={e=>setGameForm({...gameForm,title_id:e.target.value})}/></label><label className="wide">URL de portada<input type="url" value={gameForm.portada_url} onChange={e=>setGameForm({...gameForm,portada_url:e.target.value})}/></label><button className="button primary">Guardar videojuego</button></form></section><section className="admin-panel"><h2>Catálogo de videojuegos <small>{games.length} registros visibles</small></h2><div className="admin-table-wrap"><table><thead><tr><th>Juego</th><th>Plataforma</th><th>Peso</th><th>Precio</th><th>Acciones</th></tr></thead><tbody>{games.map(g=><tr key={g.version_id}><td>{g.nombre}</td><td>{g.plataforma}</td><td>{g.peso_base_mb?Math.round(g.peso_base_mb/1024)+" GB":"Pendiente"}</td><td>S/ {Number(g.precio_base).toFixed(2)}</td><td><button onClick={()=>editGame(g)}>Editar</button><button className="danger" onClick={()=>deactivate("/api/admin/games/"+g.version_id,"Videojuego")}>Desactivar</button></td></tr>)}</tbody></table></div></section></>}
+   {section==="Artículos"&&<><section className="admin-panel"><h2>Registrar artículo</h2><form className="admin-form-grid" onSubmit={addProduct}><label>Nombre<input required value={productForm.nombre} onChange={e=>setProductForm({...productForm,nombre:e.target.value})}/></label><label>Precio (S/)<input required type="number" min="0" step=".5" value={productForm.precio} onChange={e=>setProductForm({...productForm,precio:e.target.value})}/></label><label>Stock<input type="number" min="0" value={productForm.stock} onChange={e=>setProductForm({...productForm,stock:e.target.value})}/></label><label>URL de imagen<input type="url" value={productForm.imagen_url} onChange={e=>setProductForm({...productForm,imagen_url:e.target.value})}/></label><label className="wide">Descripción<input value={productForm.descripcion} onChange={e=>setProductForm({...productForm,descripcion:e.target.value})}/></label><button className="button primary">Guardar artículo</button></form></section><section className="admin-panel"><h2>Artículos registrados <small>{products.length} registros visibles</small></h2><div className="admin-table-wrap"><table><thead><tr><th>Artículo</th><th>Categoría</th><th>Stock</th><th>Precio</th><th>Acciones</th></tr></thead><tbody>{products.map(p=><tr key={p.id}><td>{p.nombre}</td><td>{p.categoria??"Sin categoría"}</td><td>{p.stock??"No controlado"}</td><td>S/ {Number(p.precio).toFixed(2)}</td><td><button onClick={()=>editProduct(p)}>Editar</button><button className="danger" onClick={()=>deactivate("/api/admin/products/"+p.id,"Artículo")}>Desactivar</button></td></tr>)}</tbody></table></div></section></>}
+  </main>
+ </div>;
+}
