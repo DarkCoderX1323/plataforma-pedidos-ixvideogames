@@ -16,17 +16,17 @@ export async function findGames(filters: GameFilters) {
 
   if (filters.platform) {
     values.push(filters.platform);
-    conditions.push(`jp.plataforma = $\{values.length}`);
+    conditions.push(`jp.plataforma = ${values.length}`);
   }
 
   if (filters.categoryId) {
     values.push(filters.categoryId);
-    conditions.push(`j.categoria_id = $\{values.length}`);
+    conditions.push(`j.categoria_id = ${values.length}`);
   }
 
   if (filters.search) {
-    values.push(`%$\{filters.search}%`);
-    conditions.push(`j.nombre ILIKE $\{values.length}`);
+    values.push(`%${filters.search}%`);
+    conditions.push(`j.nombre ILIKE ${values.length}`);
   }
 
   values.push(filters.limit);
@@ -53,9 +53,9 @@ export async function findGames(filters: GameFilters) {
      FROM juegos_plataformas jp
      INNER JOIN juegos j ON j.id = jp.juego_id
      LEFT JOIN categorias c ON c.id = j.categoria_id
-     WHERE $\{conditions.join(" AND ")}
+     WHERE ${conditions.join(" AND ")}
      ORDER BY j.nombre ASC, jp.plataforma ASC
-     LIMIT $\{limitParam} OFFSET $\{offsetParam}`,
+     LIMIT ${limitParam} OFFSET ${offsetParam}`,
     values
   );
 
@@ -70,22 +70,22 @@ export async function findGameCount(filters: Omit<GameFilters, "limit" | "offset
 
   if (filters.platform) {
     values.push(filters.platform);
-    conditions.push(`jp.plataforma = $\{values.length}`);
+    conditions.push(`jp.plataforma = ${values.length}`);
   }
   if (filters.categoryId) {
     values.push(filters.categoryId);
-    conditions.push(`j.categoria_id = $\{values.length}`);
+    conditions.push(`j.categoria_id = ${values.length}`);
   }
   if (filters.search) {
-    values.push(`%$\{filters.search}%`);
-    conditions.push(`j.nombre ILIKE $\{values.length}`);
+    values.push(`%${filters.search}%`);
+    conditions.push(`j.nombre ILIKE ${values.length}`);
   }
 
   const result = await pool.query(
     `SELECT COUNT(*)::int AS total
      FROM juegos_plataformas jp
      INNER JOIN juegos j ON j.id = jp.juego_id
-     WHERE $\{conditions.join(" AND ")}`,
+     WHERE ${conditions.join(" AND ")}`,
     values
   );
 
