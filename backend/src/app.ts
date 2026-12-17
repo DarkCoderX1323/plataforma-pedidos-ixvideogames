@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import healthRouter from "./routes/health.routes.js";
+import catalogRouter from "./routes/catalog.routes.js";
 
 const app = express();
 
@@ -12,6 +13,7 @@ app.use(cors({ origin: env.CORS_ORIGIN }));
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/health", healthRouter);
+app.use("/api/catalog", catalogRouter);
 
 app.use((_request, response) => {
   response.status(404).json({
