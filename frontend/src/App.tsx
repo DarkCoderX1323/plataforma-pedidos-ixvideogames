@@ -94,6 +94,7 @@ function App() {
           <span>⌕</span>
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar en IXVideoGames..." />
         </label>
+        <a className="admin-access-button" href="/admin"><span>⌑</span><b>Admin</b></a>
         <button className="cart-button" onClick={() => setCartOpen(true)} aria-label="Abrir pedido">
           ♧ <span>Pedido</span><b>{cart.length}</b>
         </button>
