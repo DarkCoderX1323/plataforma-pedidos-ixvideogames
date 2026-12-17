@@ -20,7 +20,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const [scheme, salt, digest] = stored.split("$");
   if (scheme !== "scrypt" || !salt || !digest) return false;
   const expected = Buffer.from(digest, "hex");
-  const actual = await scrypt(password, Buffer.from(salt, "hex"), expected.length, { N: 32768, r: 8, p: 1 }) as Buffer;
+  const actual = await scrypt(password, Buffer.from(salt, "hex"), expected.length, { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 }) as Buffer;
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
@@ -62,6 +62,6 @@ export async function authenticateUser(email: string, password: string): Promise
 
 export async function hashPassword(password: string) {
   const salt = randomBytes(16);
-  const digest = await scrypt(password, salt, 64, { N: 32768, r: 8, p: 1 }) as Buffer;
+  const digest = await scrypt(password, salt, 64, { N: 131072, r: 8, p: 1, maxmem: 256 * 1024 * 1024 }) as Buffer;
   return `scrypt$${salt.toString("hex")}$${digest.toString("hex")}`;
 }
