@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { checkApiHealth, type HealthResponse } from "./services/api";
 
 type View = "Inicio" | "Flasheo" | "Juegos" | "Misceláneos";
@@ -8,7 +8,7 @@ const games: Product[] = [
   { id: 1, name: "God of War Ragnarök", platform: "PS4", category: "Acción", price: "Desde S/ 5", size: "45 GB", image: "https://images.unsplash.com/photo-1603481546238-487240415921?auto=format&fit=crop&w=900&q=85", description: "Aventura y acción" },
   { id: 2, name: "The Last of Us", platform: "PS4", category: "Aventura", price: "Desde S/ 5", size: "32 GB", image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=85", description: "Supervivencia" },
   { id: 3, name: "Batman: Arkham Knight", platform: "PS4", category: "Acción", price: "Desde S/ 5", size: "48 GB", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=85", description: "Acción y aventura" },
-  { id: 4, name: "Uncharted 4", platform: "PS4", category: "Aventura", price: "Desde S/ 5", size: "52 GB", image: "https://images.unsplash.com/photo-1493711662062-fa541 sin?auto=format&fit=crop&w=900&q=85", description: "Aventura" },
+  { id: 4, name: "Uncharted 4", platform: "PS4", category: "Aventura", price: "Desde S/ 5", size: "52 GB", image: "https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?auto=format&fit=crop&w=900&q=85", description: "Aventura" },
 ];
 
 const accessories: Product[] = [
@@ -138,7 +138,7 @@ function AccessoriesView({ category, setCategory, products, onAdd }: { category:
   return <div className="content-wrap page-view"><PageIntro eyebrow="ACCESORIOS Y ARTÍCULOS" title={<>Completa tu espacio<br /><em>de juego.</em></>} text="Encuentra mandos, audio, almacenamiento y otros artículos para tus consolas." badge="MISCELÁNEOS" /><div className="catalog-toolbar"><div className="filter-group"><span>Categorías</span>{["Todos", "Mandos", "Audífonos", "Almacenamiento"].map((item) => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{products.length} artículos</span></div><div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div></div>;
 }
 
-function PageIntro({ eyebrow, title, text, badge }: { eyebrow: string; title: React.ReactNode; text: string; badge: string }) {
+function PageIntro({ eyebrow, title, text, badge }: { eyebrow: string; title: ReactNode; text: string; badge: string }) {
   return <section className="page-intro"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{text}</p></div><div className="intro-badge"><span>IXV</span><small>{badge}</small></div></section>;
 }
 
