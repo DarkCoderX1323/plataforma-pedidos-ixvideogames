@@ -1,22 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { checkApiHealth, type HealthResponse } from "./services/api";
+import { checkApiHealth, getGames, getGameCategories, getProducts, type ApiGame, type ApiCategory, type ApiProduct, type HealthResponse } from "./services/api";
 
 type View = "Inicio" | "Flasheo" | "Juegos" | "Misceláneos";
 type Product = { id: number; name: string; platform?: string; category: string; price: string; size?: string; image: string; description: string };
-
-const games: Product[] = [
-  { id: 1, name: "God of War Ragnarök", platform: "PS4", category: "Acción", price: "Desde S/ 5", size: "45 GB", image: "https://images.unsplash.com/photo-1603481546238-487240415921?auto=format&fit=crop&w=900&q=85", description: "Aventura y acción" },
-  { id: 2, name: "The Last of Us", platform: "PS4", category: "Aventura", price: "Desde S/ 5", size: "32 GB", image: "https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=900&q=85", description: "Supervivencia" },
-  { id: 3, name: "Batman: Arkham Knight", platform: "PS4", category: "Acción", price: "Desde S/ 5", size: "48 GB", image: "https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=85", description: "Acción y aventura" },
-  { id: 4, name: "Uncharted 4", platform: "PS4", category: "Aventura", price: "Desde S/ 5", size: "52 GB", image: "https://images.unsplash.com/photo-1493711662062-fa541adb3fc8?auto=format&fit=crop&w=900&q=85", description: "Aventura" },
-];
-
-const accessories: Product[] = [
-  { id: 11, name: "Mando inalámbrico", platform: "PS4 compatible", category: "Mandos", price: "Consultar", image: "https://images.unsplash.com/photo-1592840496694-26d035b52b48?auto=format&fit=crop&w=900&q=85", description: "Control para tus sesiones de juego" },
-  { id: 12, name: "Control inalámbrico", platform: "Xbox compatible", category: "Mandos", price: "Consultar", image: "https://images.unsplash.com/photo-1600080972464-8e5f35f63d08?auto=format&fit=crop&w=900&q=85", description: "Diseño ergonómico" },
-  { id: 13, name: "Audífonos gaming", platform: "Universal", category: "Audífonos", price: "Consultar", image: "https://images.unsplash.com/photo-1599669454699-248893623440?auto=format&fit=crop&w=900&q=85", description: "Audio para jugar y conversar" },
-  { id: 14, name: "Disco externo", platform: "USB 3.0", category: "Almacenamiento", price: "Consultar", image: "https://images.unsplash.com/photo-1597877399729-6d6b4b6b4f7d?auto=format&fit=crop&w=900&q=85", description: "Almacenamiento adicional" },
-];
 
 const services = [
   { name: "PlayStation 3", short: "PS3", detail: "Instalación y configuración de software compatible.", icon: "◉", image: "/images/PS3Versions.webp" },
@@ -33,20 +19,52 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [apiError, setApiError] = useState(false);
+  const [games, setGames] = useState<Product[]>([]);
+  const [accessories, setAccessories] = useState<Product[]>([]);
+  const [gameCategories, setGameCategories] = useState<ApiCategory[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
 
   useEffect(() => {
     checkApiHealth().then(setHealth).catch(() => setApiError(true));
+
+    async function loadCatalog() {
+      setCatalogLoading(true);
+      setCatalogError("");
+      try {
+        const [apiGames, apiCategories, apiProducts] = await Promise.all([
+          getGames(),
+          getGameCategories(),
+          getProducts()
+        ]);
+        setGames(apiGames.map(mapApiGame));
+        setGameCategories(apiCategories);
+        setAccessories(apiProducts.map(mapApiProduct));
+      } catch (error) {
+        setCatalogError(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
+      } finally {
+        setCatalogLoading(false);
+      }
+    }
+
+    void loadCatalog();
   }, []);
 
   const visibleGames = useMemo(() => games.filter((item) =>
     (platform === "Todas" || item.platform === platform) &&
+    (category === "Todos" || item.category === category) &&
     item.name.toLowerCase().includes(search.toLowerCase())
-  ), [platform, search]);
+  ), [games, platform, category, search]);
+
+  const accessoryCategories = useMemo(
+    () => Array.from(new Set(accessories.map((item) => item.category).filter(Boolean))),
+    [accessories]
+  );
 
   const visibleAccessories = useMemo(() => accessories.filter((item) =>
     (category === "Todos" || item.category === category) &&
     item.name.toLowerCase().includes(search.toLowerCase())
-  ), [category, search]);
+  ), [accessories, category, search]);
 
   function addToCart(product: Product) {
     setCart((current) => [...current, product]);
@@ -82,10 +100,10 @@ function App() {
       </header>
 
       <main>
-        {view === "Inicio" && <HomeView onNavigate={navigate} onAdd={addToCart} />}
+        {view === "Inicio" && <HomeView games={games} loading={catalogLoading} onNavigate={navigate} onAdd={addToCart} />}
         {view === "Flasheo" && <FlashingView />}
-        {view === "Juegos" && <GamesView platform={platform} setPlatform={setPlatform} products={visibleGames} onAdd={addToCart} />}
-        {view === "Misceláneos" && <AccessoriesView category={category} setCategory={setCategory} products={visibleAccessories} onAdd={addToCart} />}
+        {view === "Juegos" && <GamesView platform={platform} setPlatform={setPlatform} category={category} setCategory={setCategory} categories={gameCategories} products={visibleGames} loading={catalogLoading} error={catalogError} onAdd={addToCart} />}
+        {view === "Misceláneos" && <AccessoriesView category={category} setCategory={setCategory} categories={accessoryCategories} products={visibleAccessories} loading={catalogLoading} error={catalogError} onAdd={addToCart} />}
       </main>
 
       <footer className="site-footer">
@@ -106,7 +124,7 @@ function App() {
   );
 }
 
-function HomeView({ onNavigate, onAdd }: { onNavigate: (view: View) => void; onAdd: (product: Product) => void }) {
+function HomeView({ games, loading, onNavigate, onAdd }: { games: Product[]; loading: boolean; onNavigate: (view: View) => void; onAdd: (product: Product) => void }) {
   return <div className="content-wrap">
     <section className="hero">
       <div className="hero-copy"><span className="eyebrow">VIDEOJUEGOS · SERVICIOS · ACCESORIOS</span><h1>Tu plataforma gamer<br />en un solo <em>lugar.</em></h1><p>Juegos, servicios para consolas y artículos para completar tu setup.</p><div className="hero-actions"><button className="button primary" onClick={() => onNavigate("Juegos")}>Explorar catálogo <span>→</span></button><button className="button secondary" onClick={() => onNavigate("Flasheo")}>Ver servicios <span>↗</span></button></div><div className="hero-proof"><span>◈ Catálogo por plataforma</span><span>◈ Pedidos personalizados</span></div></div>
@@ -117,7 +135,7 @@ function HomeView({ onNavigate, onAdd }: { onNavigate: (view: View) => void; onA
       <CategoryTile icon="⚙" title="Flasheo" text="Servicios y configuración para tu consola." tone="slate" onClick={() => onNavigate("Flasheo")} />
       <CategoryTile icon="◇" title="Misceláneos" text="Mandos, audio, cables y más accesorios." tone="blue" onClick={() => onNavigate("Misceláneos")} />
     </section>
-    <section className="section-block"><SectionHeading eyebrow="SELECCIÓN IXV" title="Explora el catálogo" text="Una selección para encontrar tu próxima aventura." action="Ver todos los juegos" onAction={() => onNavigate("Juegos")} /><div className="product-grid home-products">{games.slice(0, 3).map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div></section>
+    <section className="section-block"><SectionHeading eyebrow="SELECCIÓN IXV" title="Explora el catálogo" text="Una selección para encontrar tu próxima aventura." action="Ver todos los juegos" onAction={() => onNavigate("Juegos")} /><div className="product-grid home-products">{loading ? <CatalogMessage text="Cargando selección..." /> : games.slice(0, 3).map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div></section>
     <section className="service-strip"><div className="service-strip-icon">⚙</div><div><span className="eyebrow">¿NECESITAS AYUDA CON TU CONSOLA?</span><h2>Conoce nuestros servicios de flasheo</h2><p>Consulta las opciones disponibles y verifica la compatibilidad de tu equipo.</p></div><button className="button secondary" onClick={() => onNavigate("Flasheo")}>Ver servicios <span>→</span></button></section>
   </div>;
 }
@@ -130,12 +148,47 @@ function FlashingView() {
   return <div className="content-wrap page-view"><PageIntro eyebrow="SERVICIOS PARA CONSOLAS" title={<>Flasheo y configuración<br /><em>a tu medida.</em></>} text="Conoce los servicios disponibles para tu consola. La compatibilidad y los detalles se revisan antes de coordinar." badge="ATENCIÓN PERSONALIZADA" /><div className="service-grid">{services.map((item) => <FlasingCard key={item.short} item={item} />)}</div><div className="notice-panel"><span>i</span><div><strong>Importante</strong><p>El servicio depende del modelo, versión y estado de tu consola. Primero confirmaremos contigo si es compatible.</p></div></div></div>;
 }
 
-function GamesView({ platform, setPlatform, products, onAdd }: { platform: string; setPlatform: (value: string) => void; products: Product[]; onAdd: (product: Product) => void }) {
-  return <div className="content-wrap page-view"><PageIntro eyebrow="CATÁLOGO DIGITAL" title={<>Encuentra tu próxima<br /><em>aventura.</em></>} text="Explora los videojuegos disponibles, revisa su tamaño y prepara tu pedido." badge="CATÁLOGO DE JUEGOS" /><div className="catalog-toolbar"><div className="filter-group"><span>Plataforma</span>{["Todas", "PS3", "Xbox 360", "PS4"].map((item) => <button key={item} className={platform === item ? "filter-chip selected" : "filter-chip"} onClick={() => setPlatform(item)}>{item}</button>)}</div><span className="result-count">{products.length} resultados</span></div><div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div><div className="catalog-note"><span>ⓘ</span> Los precios y la disponibilidad se confirmarán al coordinar tu pedido. El peso mostrado es referencial.</div></div>;
+function GamesView({ platform, setPlatform, category, setCategory, categories, products, loading, error, onAdd }: {
+  platform: string;
+  setPlatform: (value: string) => void;
+  category: string;
+  setCategory: (value: string) => void;
+  categories: ApiCategory[];
+  products: Product[];
+  loading: boolean;
+  error: string;
+  onAdd: (product: Product) => void;
+}) {
+  return <div className="content-wrap page-view">
+    <PageIntro eyebrow="CATÁLOGO DIGITAL" title={<>Encuentra tu próxima<br /><em>aventura.</em></>} text="Explora los videojuegos disponibles, revisa su tamaño y prepara tu pedido." badge="CATÁLOGO DE JUEGOS" />
+    <div className="catalog-toolbar">
+      <div className="filter-group"><span>Plataforma</span>{["Todas", "PS3", "Xbox 360", "PS4"].map((item) => <button key={item} className={platform === item ? "filter-chip selected" : "filter-chip"} onClick={() => setPlatform(item)}>{item}</button>)}</div>
+      <div className="filter-group"><span>Categoría</span><button className={category === "Todos" ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory("Todos")}>Todas</button>{categories.map((item) => <button key={item.id} className={category === item.nombre ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item.nombre)}>{item.nombre}</button>)}</div>
+      <span className="result-count">{products.length} resultados</span>
+    </div>
+    {error ? <CatalogMessage text={error} isError /> : loading ? <CatalogMessage text="Cargando videojuegos desde el catálogo..." /> : products.length ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div> : <CatalogMessage text="No encontramos videojuegos con esos filtros." />}
+    <div className="catalog-note"><span>ⓘ</span> Los precios y la disponibilidad se confirmarán al coordinar tu pedido. El peso operativo puede estar pendiente de verificación.</div>
+  </div>;
 }
 
-function AccessoriesView({ category, setCategory, products, onAdd }: { category: string; setCategory: (value: string) => void; products: Product[]; onAdd: (product: Product) => void }) {
-  return <div className="content-wrap page-view"><PageIntro eyebrow="ACCESORIOS Y ARTÍCULOS" title={<>Completa tu espacio<br /><em>de juego.</em></>} text="Encuentra mandos, audio, almacenamiento y otros artículos para tus consolas." badge="MISCELÁNEOS" /><div className="catalog-toolbar"><div className="filter-group"><span>Categorías</span>{["Todos", "Mandos", "Audífonos", "Almacenamiento"].map((item) => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{products.length} artículos</span></div><div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div></div>;
+function AccessoriesView({ category, setCategory, categories, products, loading, error, onAdd }: {
+  category: string;
+  setCategory: (value: string) => void;
+  categories: string[];
+  products: Product[];
+  loading: boolean;
+  error: string;
+  onAdd: (product: Product) => void;
+}) {
+  return <div className="content-wrap page-view">
+    <PageIntro eyebrow="ACCESORIOS Y ARTÍCULOS" title={<>Completa tu espacio<br /><em>de juego.</em></>} text="Encuentra mandos, audio, almacenamiento y otros artículos para tus consolas." badge="MISCELÁNEOS" />
+    <div className="catalog-toolbar"><div className="filter-group"><span>Categorías</span><button className={category === "Todos" ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory("Todos")}>Todos</button>{categories.map((item) => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{item}</button>)}</div><span className="result-count">{products.length} artículos</span></div>
+    {error ? <CatalogMessage text={error} isError /> : loading ? <CatalogMessage text="Cargando artículos..." /> : products.length ? <div className="product-grid">{products.map((product) => <ProductCard key={product.id} product={product} onAdd={onAdd} />)}</div> : <CatalogMessage text="Todavía no hay artículos registrados." />}
+  </div>;
+}
+
+function CatalogMessage({ text, isError = false }: { text: string; isError?: boolean }) {
+  return <div className={isError ? "catalog-message error" : "catalog-message"}>{isError ? "⚠ " : "◇ "}{text}</div>;
 }
 
 function PageIntro({ eyebrow, title, text, badge }: { eyebrow: string; title: ReactNode; text: string; badge: string }) {
@@ -151,7 +204,41 @@ function SectionHeading({ eyebrow, title, text, action, onAction }: { eyebrow: s
 }
 
 function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product) => void }) {
-  return <article className="product-card"><div className="product-image"><img src={product.image} alt={product.name} loading="lazy" /><span className="product-category">{product.platform ?? product.category}</span></div><div className="product-info"><span className="product-kicker">{product.description}</span><h3>{product.name}</h3><div className="product-meta">{product.size && <span>▱ {product.size}</span>}<span>◈ {product.platform ?? product.category}</span></div><div className="product-bottom"><strong>{product.price}</strong><button onClick={() => onAdd(product)} aria-label={"Agregar " + product.name}>＋</button></div></div></article>;
+  return <article className="product-card">
+    <div className="product-image">
+      {product.image ? <img src={product.image} alt={product.name} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <div className="product-image-placeholder">IXV</div>}
+      <span className="product-category">{product.platform ?? product.category}</span>
+    </div>
+    <div className="product-info"><span className="product-kicker">{product.description}</span><h3>{product.name}</h3><div className="product-meta">{product.size && <span>▱ {product.size}</span>}<span>◈ {product.platform ?? product.category}</span></div><div className="product-bottom"><strong>{product.price}</strong><button onClick={() => onAdd(product)} aria-label={"Agregar " + product.name}>＋</button></div></div>
+  </article>;
+}
+
+function mapApiGame(game: ApiGame): Product {
+  const platform = game.plataforma === "XBOX360" ? "Xbox 360" : game.plataforma;
+  const size = game.peso_base_mb == null ? "Peso por verificar" : `${(game.peso_base_mb / 1024).toFixed(1)} GB`;
+  const price = game.precio_base == null ? "Precio por confirmar" : `S/ ${Number(game.precio_base).toFixed(2)}`;
+  return {
+    id: game.version_id,
+    name: game.nombre,
+    platform,
+    category: game.categoria ?? "Sin categoría",
+    price,
+    size,
+    image: game.portada_url ?? "",
+    description: game.desarrollador ?? game.edicion ?? "Videojuego"
+  };
+}
+
+function mapApiProduct(product: ApiProduct): Product {
+  return {
+    id: product.id,
+    name: product.nombre,
+    category: product.categoria ?? "Otros",
+    platform: undefined,
+    price: `S/ ${Number(product.precio).toFixed(2)}`,
+    image: product.imagen_url ?? "",
+    description: product.descripcion ?? "Artículo disponible"
+  };
 }
 
 export default App;
