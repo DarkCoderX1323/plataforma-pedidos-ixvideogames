@@ -46,6 +46,7 @@ export async function findGames(filters: GameFilters) {
        j.nombre,
        j.descripcion,
        j.desarrollador,
+       j.publisher,
        j.anio_lanzamiento,
        j.categoria_id,
        c.nombre AS categoria,
