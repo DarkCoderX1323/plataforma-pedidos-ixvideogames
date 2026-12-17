@@ -41,7 +41,7 @@ export interface ApiProduct {
 }
 
 async function request<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`);
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include" });
   if (!response.ok) {
     throw new Error(`La API respondió con estado ${response.status}`);
   }
