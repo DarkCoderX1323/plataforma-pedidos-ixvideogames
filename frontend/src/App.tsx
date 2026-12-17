@@ -109,7 +109,7 @@ function App() {
       <footer className="site-footer">
         <div className="footer-brand"><span className="brand-mark">IX</span><strong>IXVideoGames</strong><small>Tu espacio gamer.</small></div>
         <div><strong>Explora</strong><button onClick={() => navigate("Juegos")}>Videojuegos</button><button onClick={() => navigate("Flasheo")}>Servicios de flasheo</button><button onClick={() => navigate("Misceláneos")}>Accesorios</button></div>
-        <div><strong>Atención</strong><span>Coordinamos los detalles de tu pedido contigo.</span><span className="api-state"><i className={health ? "online" : apiError ? "offline" : ""} />{health ? "Servicio conectado" : apiError ? "Servicio temporalmente no disponible" : "Verificando servicio"}</span></div>
+        <div><strong>Atención</strong><span>Coordinamos los detalles de tu pedido contigo.</span><button onClick={() => { window.location.href = "/admin"; }}>Acceso administrativo</button><span className="api-state"><i className={health ? "online" : apiError ? "offline" : ""} />{health ? "Servicio conectado" : apiError ? "Servicio temporalmente no disponible" : "Verificando servicio"}</span></div>
         <p className="copyright">© {new Date().getFullYear()} IXVideoGames · Todos los derechos reservados.</p>
       </footer>
 
