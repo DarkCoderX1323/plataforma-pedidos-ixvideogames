@@ -6,6 +6,7 @@ const gameSchema = z.object({
   nombre: z.string().trim().min(1).max(180),
   descripcion: z.string().max(10000).nullable().optional(),
   desarrollador: z.string().max(160).nullable().optional(),
+  publisher: z.string().max(160).nullable().optional(),
   anio_lanzamiento: z.number().int().min(1970).max(2100).nullable().optional(),
   categoria_id: z.number().int().positive().nullable().optional(),
   plataforma: z.enum(["PS3", "PS4", "XBOX360"]),
@@ -58,16 +59,17 @@ export async function createGame(req: Request, res: Response) {
   try {
     await client.query("BEGIN");
     const game = await client.query(
-      `INSERT INTO juegos (nombre, descripcion, desarrollador, anio_lanzamiento, categoria_id)
-       VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO juegos (nombre, descripcion, desarrollador, publisher, anio_lanzamiento, categoria_id)
+       VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (nombre) DO UPDATE SET
          descripcion=COALESCE(EXCLUDED.descripcion,juegos.descripcion),
          desarrollador=COALESCE(EXCLUDED.desarrollador,juegos.desarrollador),
+         publisher=COALESCE(EXCLUDED.publisher,juegos.publisher),
          anio_lanzamiento=COALESCE(EXCLUDED.anio_lanzamiento,juegos.anio_lanzamiento),
          categoria_id=COALESCE(EXCLUDED.categoria_id,juegos.categoria_id),
          updated_at=NOW()
        RETURNING id`,
-      [v.nombre, v.descripcion ?? null, v.desarrollador ?? null, v.anio_lanzamiento ?? null, v.categoria_id ?? null]
+      [v.nombre, v.descripcion ?? null, v.desarrollador ?? null, v.publisher ?? null, v.anio_lanzamiento ?? null, v.categoria_id ?? null]
     );
     const version = await client.query(
       `INSERT INTO juegos_plataformas (juego_id, plataforma, edicion, title_id, peso_base_mb, precio_base, portada_url)
@@ -90,7 +92,7 @@ export async function updateGame(req: Request, res: Response) {
     await client.query("BEGIN");
     const found = await client.query("SELECT juego_id FROM juegos_plataformas WHERE id=$1", [req.params.id]);
     if (!found.rowCount) { await client.query("ROLLBACK"); res.status(404).json({ error: "NOT_FOUND" }); return; }
-    const gameFields: [string, unknown][] = [["nombre",v.nombre],["descripcion",v.descripcion],["desarrollador",v.desarrollador],["anio_lanzamiento",v.anio_lanzamiento],["categoria_id",v.categoria_id]];
+    const gameFields: [string, unknown][] = [["nombre",v.nombre],["descripcion",v.descripcion],["desarrollador",v.desarrollador],["publisher",v.publisher],["anio_lanzamiento",v.anio_lanzamiento],["categoria_id",v.categoria_id]];
     const versionFields: [string, unknown][] = [["plataforma",v.plataforma],["edicion",v.edicion],["title_id",v.title_id],["peso_base_mb",v.peso_base_mb],["precio_base",v.precio_base],["portada_url",v.portada_url]];
     async function patch(table: string, id: number, fields: [string, unknown][]) {
       const selected = fields.filter(([,value]) => value !== undefined);
