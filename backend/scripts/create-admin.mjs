@@ -15,7 +15,7 @@ if(!process.env.DATABASE_URL) throw new Error("Falta DATABASE_URL en backend/.en
 if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Correo inválido.");
 if(!nombre || password.length<15 || password.length>128) throw new Error("Nombre obligatorio y contraseña entre 15 y 128 caracteres.");
 const salt=randomBytes(16);
-const digest=await scrypt(password,salt,64,{N:32768,r:8,p:1});
+const digest=await scrypt(password,salt,64,{N:131072,r:8,p:1,maxmem:256*1024*1024});
 const hash=`scrypt$${salt.toString("hex")}$${Buffer.from(digest).toString("hex")}`;
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.NODE_ENV==="production"?{rejectUnauthorized:true}:undefined});
 try{
