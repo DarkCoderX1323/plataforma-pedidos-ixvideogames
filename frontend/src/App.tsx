@@ -250,6 +250,8 @@ function mapApiGame(game: ApiGame): Product {
   const price = game.precio_base == null ? "Precio por confirmar" : `S/ ${Number(game.precio_base).toFixed(2)}`;
   return {
     id: game.version_id,
+    sourceId: game.version_id,
+    kind: "game",
     name: game.nombre,
     platform,
     category: game.categoria ?? "Sin categoría",
@@ -263,6 +265,8 @@ function mapApiGame(game: ApiGame): Product {
 function mapApiProduct(product: ApiProduct): Product {
   return {
     id: product.id,
+    sourceId: product.id,
+    kind: "product",
     name: product.nombre,
     category: product.categoria ?? "Otros",
     platform: undefined,
