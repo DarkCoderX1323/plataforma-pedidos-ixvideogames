@@ -66,3 +66,19 @@
 .admin-modal-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding-top:8px}
 .admin-modal-actions>button:first-child{padding:10px 15px;border:1px solid #514b59;border-radius:8px;background:#242530;color:#ddd}
 @media(max-width:600px){.admin-edit-modal{padding:17px}.admin-modal-backdrop{padding:8px}.admin-edit-modal .admin-form-grid{grid-template-columns:1fr}.admin-edit-modal .wide{grid-column:auto}}
+
+
+/* Checkout de invitado y solicitudes de servicios técnicos */
+.guest-checkout{display:grid;gap:12px;padding-top:14px;overflow:auto}
+.guest-checkout label{display:grid;gap:6px;color:#c8bfd2;font-size:11px}
+.guest-checkout input,.guest-checkout textarea{width:100%;padding:11px;border:1px solid #45404f;border-radius:8px;background:#10121a;color:#f2edf7;font:12px 'DM Sans';outline:0}
+.guest-checkout input:focus,.guest-checkout textarea:focus{border-color:#9c82b7}
+.guest-checkout small{color:#a7a2b1;font-size:10px;line-height:1.6}
+.guest-checkout .button:disabled{opacity:.55;cursor:wait}
+.order-success{display:grid;justify-items:center;gap:12px;margin:auto 0;padding:25px 8px;text-align:center}
+.order-success>span{width:48px;height:48px;display:grid;place-items:center;border:1px solid #62856d;border-radius:50%;background:#1b2b21;color:#a9d4b3;font-size:24px}
+.order-success h3{margin:0;font:600 20px 'Space Grotesk'}
+.order-success strong{color:#d4b9ed;font-size:17px;letter-spacing:.06em}
+.order-success p{color:#aaa6b3;font-size:11px;line-height:1.6}
+.service-price{display:block;margin:10px 0;color:#d1b7e7;font-size:13px}
+.service-card .product-image-placeholder{height:100%;min-height:140px;border-radius:10px}
