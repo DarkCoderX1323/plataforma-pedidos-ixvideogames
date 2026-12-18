@@ -1,9 +1,8 @@
 import { createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
 import { env } from "../config/env.js";
 import { pool } from "../config/database.js";
 
-const scrypt = promisify(scryptCallback);
+const scrypt = (password:string,salt:Buffer,keylen:number,options:{N:number;r:number;p:number;maxmem:number}) => new Promise<Buffer>((resolve,reject)=>{ scryptCallback(password,salt,keylen,options,(error,derived)=>error?reject(error):resolve(derived as Buffer)); });
 const TOKEN_TTL_SECONDS = 60 * 60 * 8;
 
 export interface AuthUser { id: string; nombre: string; email: string; rol: string; }
