@@ -201,7 +201,7 @@ export async function createTariff(req:Request,res:Response){
 export async function updateTariff(req:Request,res:Response){
  if(!db(res))return;const parsed=tariffSchema.partial().safeParse(req.body);if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_TARIFF"});return;}
  const v=parsed.data;if(v.peso_min_mb!==undefined&&v.peso_max_mb!==undefined&&v.peso_max_mb!==null&&v.peso_max_mb<=v.peso_min_mb){res.status(400).json({error:"INVALID_RANGE"});return;}
- try{const fields=Object.entries(v);const values=fields.map(([,x])=>x);values.push(String(req.params.id));const result=await pool!.query(`UPDATE configuracion_tarifas SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")} WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Tarifa actualizada."});}catch(e){fail(res,e);}
+ try{const fields=Object.entries(v);const values=fields.map(([,x])=>x);values.push(Number(req.params.id));const result=await pool!.query(`UPDATE configuracion_tarifas SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")} WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Tarifa actualizada."});}catch(e){fail(res,e);}
 }
 export async function listOrders(_req:Request,res:Response){
  if(!db(res))return;
