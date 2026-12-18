@@ -216,7 +216,6 @@ export async function listOrders(_req:Request,res:Response){
   res.json({data:result.rows});
  }catch(e){fail(res,e);}
 }
-}
 export async function updateOrder(req:Request,res:Response){
  if(!db(res))return;const parsed=orderStatusSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_ORDER",details:parsed.error.flatten().fieldErrors});return;}
  try{const v=parsed.data;const result=await pool!.query("UPDATE pedidos SET estado=$1,notas_admin=COALESCE($2,notas_admin),usuario_responsable_id=$3,updated_at=NOW() WHERE id=$4 RETURNING id",[v.estado,v.notas_admin??null,req.authUser?.id??null,req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Pedido actualizado."});}catch(e){fail(res,e);}
