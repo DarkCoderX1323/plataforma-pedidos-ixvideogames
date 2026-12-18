@@ -67,3 +67,37 @@ export async function getProducts(): Promise<ApiProduct[]> {
   const response = await request<{ data: ApiProduct[] }>("/api/catalog/products");
   return response.data;
 }
+
+export interface ApiService {
+  id: number;
+  nombre: string;
+  plataforma: "PS3" | "PS4" | "XBOX360";
+  descripcion: string | null;
+  modalidad: "precio_fijo" | "cotizacion";
+  precio: number | string | null;
+}
+
+export interface GuestOrderPayload {
+  cliente: { nombre: string; telefono: string; email?: string; notas?: string };
+  espacio_libre_mb?: number | null;
+  juegos: { id: number; cantidad: number }[];
+  productos: { id: number; cantidad: number }[];
+  servicios: { id: number; modelo_consola?: string; version_sistema?: string; modificacion_actual?: string; descripcion?: string }[];
+}
+
+export async function getServices(): Promise<ApiService[]> {
+  const response = await request<{ data: ApiService[] }>("/api/orders/services");
+  return response.data;
+}
+
+export async function createGuestOrder(payload: GuestOrderPayload) {
+  const response = await fetch(`${API_URL}/api/orders`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.message ?? "No se pudo registrar el pedido.");
+  return body as { message: string; order: { codigo: string; estado: string; subtotal: number; peso_total_mb: number; requiere_cotizacion: boolean } };
+}
