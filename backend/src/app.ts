@@ -6,6 +6,7 @@ import healthRouter from "./routes/health.routes.js";
 import catalogRouter from "./routes/catalog.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import adminRouter from "./routes/admin.routes.js";
+import ordersRouter from "./routes/orders.routes.js";
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use("/api/health", healthRouter);
 app.use("/api/catalog", catalogRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/orders", ordersRouter);
 
 app.use((_request, response) => {
   response.status(404).json({
