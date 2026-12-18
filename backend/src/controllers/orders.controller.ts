@@ -138,10 +138,6 @@ export async function createGuestOrder(req: Request, res: Response) {
          VALUES($1,$2,$3,$4,$5)`,
         [orderId,item.id,item.cantidad,item.nombre,item.precio]
       );
-      await client.query(
-        "UPDATE productos SET stock=CASE WHEN stock IS NULL THEN NULL ELSE stock-$1 END,updated_at=NOW() WHERE id=$2",
-        [item.cantidad,item.id]
-      );
     }
     for (const item of serviceRows) {
       await client.query(
