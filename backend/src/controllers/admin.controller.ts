@@ -204,11 +204,18 @@ export async function updateTariff(req:Request,res:Response){
  try{const fields=Object.entries(v);const values=fields.map(([,x])=>x);values.push(req.params.id);const result=await pool!.query(`UPDATE configuracion_tarifas SET ${fields.map(([k],i)=>`${k}=$${i+1}`).join(", ")} WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Tarifa actualizada."});}catch(e){fail(res,e);}
 }
 export async function listOrders(_req:Request,res:Response){
- if(!db(res))return;try{const result=await pool!.query("SELECT p.id,p.codigo,p.nombre_cliente,p.telefono_cliente,p.email_cliente,p.espacio_libre_mb,p.peso_total_mb,p.subtotal,p.total,p.estado,p.notas_cliente,p.notas_admin,p.created_at,
-  COALESCE((SELECT json_agg(json_build_object('nombre',pj.nombre_snapshot,'plataforma',pj.plataforma_snapshot,'cantidad',pj.cantidad,'precio',pj.precio_unitario,'peso_mb',pj.peso_unitario_mb)) FROM pedido_juegos pj WHERE pj.pedido_id=p.id),'[]'::json) AS juegos,
-  COALESCE((SELECT json_agg(json_build_object('nombre',pp.nombre_snapshot,'cantidad',pp.cantidad,'precio',pp.precio_unitario)) FROM pedido_productos pp WHERE pp.pedido_id=p.id),'[]'::json) AS productos,
-  COALESCE((SELECT json_agg(json_build_object('nombre',ps.nombre_snapshot,'plataforma',ps.plataforma_snapshot,'modalidad',ps.modalidad_snapshot,'precio',ps.precio_unitario,'modelo',ps.modelo_consola,'version',ps.version_sistema,'modificacion',ps.modificacion_actual,'descripcion',ps.descripcion_cliente)) FROM pedido_servicios ps WHERE ps.pedido_id=p.id),'[]'::json) AS servicios
- FROM pedidos p ORDER BY p.created_at DESC LIMIT 250`);res.json({data:result.rows});}catch(e){fail(res,e);}
+ if(!db(res))return;
+ try{
+  const result=await pool!.query(`
+   SELECT p.id,p.codigo,p.nombre_cliente,p.telefono_cliente,p.email_cliente,p.espacio_libre_mb,p.peso_total_mb,p.subtotal,p.total,p.estado,p.notas_cliente,p.notas_admin,p.created_at,
+   COALESCE((SELECT json_agg(json_build_object('nombre',pj.nombre_snapshot,'plataforma',pj.plataforma_snapshot,'cantidad',pj.cantidad,'precio',pj.precio_unitario,'peso_mb',pj.peso_unitario_mb)) FROM pedido_juegos pj WHERE pj.pedido_id=p.id),'[]'::json) AS juegos,
+   COALESCE((SELECT json_agg(json_build_object('nombre',pp.nombre_snapshot,'cantidad',pp.cantidad,'precio',pp.precio_unitario)) FROM pedido_productos pp WHERE pp.pedido_id=p.id),'[]'::json) AS productos,
+   COALESCE((SELECT json_agg(json_build_object('nombre',ps.nombre_snapshot,'plataforma',ps.plataforma_snapshot,'modalidad',ps.modalidad_snapshot,'precio',ps.precio_unitario,'modelo',ps.modelo_consola,'version',ps.version_sistema,'modificacion',ps.modificacion_actual,'descripcion',ps.descripcion_cliente)) FROM pedido_servicios ps WHERE ps.pedido_id=p.id),'[]'::json) AS servicios
+   FROM pedidos p ORDER BY p.created_at DESC LIMIT 250
+  `);
+  res.json({data:result.rows});
+ }catch(e){fail(res,e);}
+}
 }
 export async function updateOrder(req:Request,res:Response){
  if(!db(res))return;const parsed=orderStatusSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_ORDER",details:parsed.error.flatten().fieldErrors});return;}
