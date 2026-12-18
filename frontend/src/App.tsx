@@ -4,12 +4,6 @@ import { checkApiHealth, getGames, getGameCategories, getProducts, getServices, 
 type View = "Inicio" | "Flasheo" | "Juegos" | "Misceláneos";
 type Product = { id: number; sourceId: number; kind: "game" | "product" | "service"; name: string; platform?: string; category: string; price: string; size?: string; image: string; description: string };
 
-const services = [
-  { name: "PlayStation 3", short: "PS3", detail: "Instalación y configuración de software compatible.", icon: "◉", image: "/images/PS3Versions.webp" },
-  { name: "Xbox 360", short: "XBOX 360", detail: "Liberación y configuración según el modelo de consola.", icon: "✕", image: "/images/Xbox-360S-Console-Set.webp" },
-  { name: "PlayStation 4", short: "PS4", detail: "Configuración y orientación sobre compatibilidad.", icon: "△", image: "/images/PS4-Console-wDS4.webp" },
-];
-
 function App() {
   const [view, setView] = useState<View>("Inicio");
   const [platform, setPlatform] = useState("Todas");
@@ -182,7 +176,7 @@ function FlasingCard({ item, onAdd }: { item: ApiService; onAdd: (product: Produ
 }
 
 function FlashingView({services,onAdd}:{services:ApiService[];onAdd:(product:Product)=>void}) {
-  return <div className="content-wrap page-view"><PageIntro eyebrow="SERVICIOS PARA CONSOLAS" title={<>Flasheo y configuración<br /><em>a tu medida.</em></>} text="Conoce los servicios disponibles para tu consola. La compatibilidad y los detalles se revisan antes de coordinar." badge="ATENCIÓN PERSONALIZADA" /><div className="service-grid">{services.map((item) => <FlasingCard key={item.id} item={item} onAdd={onAdd} />)}</div><div className="notice-panel"><span>i</span><div><strong>Importante</strong><p>El servicio depende del modelo, versión y estado de tu consola. Primero confirmaremos contigo si es compatible.</p></div></div></div>;
+  return <div className="content-wrap page-view"><PageIntro eyebrow="SERVICIOS PARA CONSOLAS" title={<>Flasheo y configuración<br /><em>a tu medida.</em></>} text="Conoce los servicios disponibles para tu consola. La compatibilidad y los detalles se revisan antes de coordinar." badge="ATENCIÓN PERSONALIZADA" /><div className="service-grid">{services.length ? services.map((item) => <FlasingCard key={item.id} item={item} onAdd={onAdd} />) : <CatalogMessage text="No hay servicios técnicos publicados en este momento." />}</div><div className="notice-panel"><span>i</span><div><strong>Importante</strong><p>El servicio depende del modelo, versión y estado de tu consola. Primero confirmaremos contigo si es compatible.</p></div></div></div>;
 }
 
 function GamesView({ platform, setPlatform, category, setCategory, categories, products, loading, error, onAdd }: {
