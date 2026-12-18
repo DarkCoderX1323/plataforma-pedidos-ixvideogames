@@ -41,11 +41,13 @@ function App() {
         const [apiGames, apiCategories, apiProducts, apiServices] = await Promise.all([
           getGames(),
           getGameCategories(),
-          getProducts()
+          getProducts(),
+          getServices()
         ]);
         setGames(apiGames.map(mapApiGame));
         setGameCategories(apiCategories);
-        setAccessories(apiProducts.map(mapApiProduct));\n        setServicesList(apiServices);
+        setAccessories(apiProducts.map(mapApiProduct));
+        setServicesList(apiServices);
       } catch (error) {
         setCatalogError(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
       } finally {
