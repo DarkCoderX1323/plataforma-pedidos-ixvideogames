@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { checkApiHealth, getGames, getGameCategories, getProducts, type ApiGame, type ApiCategory, type ApiProduct, type HealthResponse } from "./services/api";
+import { useEffect, useMemo, useState, type ReactNode, type FormEvent } from "react";
+import { checkApiHealth, getGames, getGameCategories, getProducts, getServices, createGuestOrder, type ApiGame, type ApiCategory, type ApiProduct, type ApiService, type HealthResponse } from "./services/api";
 
 type View = "Inicio" | "Flasheo" | "Juegos" | "Misceláneos";
-type Product = { id: number; name: string; platform?: string; category: string; price: string; size?: string; image: string; description: string };
+type Product = { id: number; sourceId: number; kind: "game" | "product" | "service"; name: string; platform?: string; category: string; price: string; size?: string; image: string; description: string };
 
 const services = [
   { name: "PlayStation 3", short: "PS3", detail: "Instalación y configuración de software compatible.", icon: "◉", image: "/images/PS3Versions.webp" },
@@ -17,6 +17,12 @@ function App() {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<Product[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen,setCheckoutOpen]=useState(false);
+  const [servicesList,setServicesList]=useState<ApiService[]>([]);
+  const [customer,setCustomer]=useState({nombre:"",telefono:"",email:"",espacioGb:"",modelo:"",version:"",modificacion:"",notas:""});
+  const [submitting,setSubmitting]=useState(false);
+  const [orderResult,setOrderResult]=useState("");
+  const [orderError,setOrderError]=useState("");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [apiError, setApiError] = useState(false);
   const [games, setGames] = useState<Product[]>([]);
@@ -32,14 +38,14 @@ function App() {
       setCatalogLoading(true);
       setCatalogError("");
       try {
-        const [apiGames, apiCategories, apiProducts] = await Promise.all([
+        const [apiGames, apiCategories, apiProducts, apiServices] = await Promise.all([
           getGames(),
           getGameCategories(),
           getProducts()
         ]);
         setGames(apiGames.map(mapApiGame));
         setGameCategories(apiCategories);
-        setAccessories(apiProducts.map(mapApiProduct));
+        setAccessories(apiProducts.map(mapApiProduct));\n        setServicesList(apiServices);
       } catch (error) {
         setCatalogError(error instanceof Error ? error.message : "No se pudo cargar el catálogo.");
       } finally {
@@ -68,6 +74,21 @@ function App() {
 
   function addToCart(product: Product) {
     setCart((current) => [...current, product]);
+  }
+
+  async function submitOrder(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setSubmitting(true);setOrderError("");
+    try{
+      const result=await createGuestOrder({
+        cliente:{nombre:customer.nombre,telefono:customer.telefono,email:customer.email,notas:customer.notas},
+        espacio_libre_mb:customer.espacioGb?Math.round(Number(customer.espacioGb)*1024):null,
+        juegos:cart.filter(x=>x.kind==="game").map(x=>({id:x.sourceId,cantidad:1})),
+        productos:cart.filter(x=>x.kind==="product").map(x=>({id:x.sourceId,cantidad:1})),
+        servicios:cart.filter(x=>x.kind==="service").map(x=>({id:x.sourceId,modelo_consola:customer.modelo,version_sistema:customer.version,modificacion_actual:customer.modificacion,descripcion:customer.notas}))
+      });
+      setOrderResult(result.order.codigo);
+    }catch(error){setOrderError(error instanceof Error?error.message:"No se pudo enviar el pedido.");}
+    finally{setSubmitting(false);}
   }
 
   function navigate(next: View) {
@@ -102,7 +123,7 @@ function App() {
 
       <main>
         {view === "Inicio" && <HomeView games={games} loading={catalogLoading} onNavigate={navigate} onAdd={addToCart} />}
-        {view === "Flasheo" && <FlashingView />}
+        {view === "Flasheo" && <FlashingView services={servicesList} onAdd={addToCart} />}
         {view === "Juegos" && <GamesView platform={platform} setPlatform={setPlatform} category={category} setCategory={setCategory} categories={gameCategories} products={visibleGames} loading={catalogLoading} error={catalogError} onAdd={addToCart} />}
         {view === "Misceláneos" && <AccessoriesView category={category} setCategory={setCategory} categories={accessoryCategories} products={visibleAccessories} loading={catalogLoading} error={catalogError} onAdd={addToCart} />}
       </main>
@@ -118,7 +139,20 @@ function App() {
         <aside className="cart-drawer" onClick={(event) => event.stopPropagation()}>
           <div className="drawer-heading"><div><span className="eyebrow">TU SELECCIÓN</span><h2>Mi pedido <small>({cart.length})</small></h2></div><button className="icon-button" onClick={() => setCartOpen(false)}>×</button></div>
           {cart.length === 0 ? <div className="empty-cart"><span>◇</span><h3>Tu pedido está vacío</h3><p>Explora el catálogo y agrega los artículos que te interesen.</p><button className="button primary" onClick={() => { setCartOpen(false); navigate("Juegos"); }}>Explorar juegos</button></div> :
-            <><div className="cart-items">{cart.map((item, index) => <div className="cart-item" key={index}><img src={item.image} alt="" /><div><strong>{item.name}</strong><small>{item.platform ?? item.category}</small><span>{item.price}</span></div><button onClick={() => setCart((current) => current.filter((_, i) => i !== index))} aria-label="Quitar artículo">×</button></div>)}</div><div className="drawer-note">La selección se enviará como solicitud de pedido. Confirmaremos disponibilidad y detalles contigo.</div><button className="button primary full" onClick={() => alert("El envío de pedidos se habilitará cuando integremos el flujo de confirmación con el backend.")}>Continuar con el pedido <span>→</span></button></>}
+            <><div className="cart-items">{cart.map((item, index) => <div className="cart-item" key={index}><img src={item.image} alt="" /><div><strong>{item.name}</strong><small>{item.platform ?? item.category}</small><span>{item.price}</span></div><button onClick={() => setCart((current) => current.filter((_, i) => i !== index))} aria-label="Quitar artículo">×</button></div>)}</div><div className="drawer-note">La selección se enviará como solicitud de pedido. Confirmaremos disponibilidad y detalles contigo.</div>{!checkoutOpen ? <button className="button primary full" onClick={()=>{setCheckoutOpen(true);setOrderError("");}}>Continuar con el pedido <span>→</span></button> :
+            <form className="guest-checkout" onSubmit={submitOrder}>
+              {orderResult ? <div className="order-success"><span>✓</span><h3>Solicitud registrada</h3><strong>{orderResult}</strong><p>Conserva este código. Nos comunicaremos contigo por WhatsApp para coordinar.</p><button type="button" className="button primary full" onClick={()=>{setCart([]);setOrderResult("");setCheckoutOpen(false);setCartOpen(false);setCustomer({nombre:"",telefono:"",email:"",espacioGb:"",modelo:"",version:"",modificacion:"",notas:""});}}>Finalizar</button></div> :
+              <><div className="drawer-heading"><h3>Datos para tu pedido</h3><button type="button" className="icon-button" onClick={()=>setCheckoutOpen(false)}>×</button></div>
+              <label>Nombre completo<input required minLength={2} value={customer.nombre} onChange={e=>setCustomer({...customer,nombre:e.target.value})}/></label>
+              <label>WhatsApp / Teléfono<input required minLength={6} value={customer.telefono} onChange={e=>setCustomer({...customer,telefono:e.target.value})}/></label>
+              <label>Correo (opcional)<input type="email" value={customer.email} onChange={e=>setCustomer({...customer,email:e.target.value})}/></label>
+              {cart.some(x=>x.kind==="game")&&<label>Espacio libre en consola (GB, opcional)<input type="number" min="1" value={customer.espacioGb} onChange={e=>setCustomer({...customer,espacioGb:e.target.value})} placeholder="Ej. 120"/></label>}
+              {cart.some(x=>x.kind==="service")&&<><label>Modelo de consola<input value={customer.modelo} onChange={e=>setCustomer({...customer,modelo:e.target.value})} placeholder="Ej. Xbox 360 Slim"/></label><label>Versión / Dashboard actual<input value={customer.version} onChange={e=>setCustomer({...customer,version:e.target.value})}/></label><label>Modificación actual<input value={customer.modificacion} onChange={e=>setCustomer({...customer,modificacion:e.target.value})} placeholder="RGH, LT 3.0, HEN, CFW, ninguna..."/></label></>}
+              <label>Observaciones<textarea rows={3} value={customer.notas} onChange={e=>setCustomer({...customer,notas:e.target.value})}/></label>
+              {orderError&&<p className="admin-alert">{orderError}</p>}
+              <button className="button primary full" disabled={submitting}>{submitting?"Enviando...":"Confirmar solicitud"} <span>→</span></button>
+              <small>El pedido no requiere cuenta. Confirmaremos disponibilidad, cotización y forma de entrega contigo.</small></>}
+            </form>}</>}
         </aside>
       </div>}
     </div>
@@ -141,12 +175,12 @@ function HomeView({ games, loading, onNavigate, onAdd }: { games: Product[]; loa
   </div>;
 }
 
-function FlasingCard({ item }: { item: typeof services[number] }) {
-  return <article className="service-card"><div className="service-card-top"><span className="console-icon">{item.icon}</span><span className="service-tag">SERVICIO</span></div><div className="console-visual"><img src={item.image} alt={item.name + " con mando"} loading="lazy" /></div><h3>Servicio para {item.name}</h3><p>{item.detail}</p><button className="button secondary full" onClick={() => alert("La solicitud de servicio se habilitará en la siguiente etapa.")}>Consultar servicio <span>→</span></button></article>;
+function FlasingCard({ item, onAdd }: { item: ApiService; onAdd: (product: Product) => void }) {
+  return <article className="service-card"><div className="service-card-top"><span className="console-icon">⚙</span><span className="service-tag">{item.modalidad==="cotizacion"?"COTIZACIÓN":"PRECIO FIJO"}</span></div><div className="console-visual"><div className="product-image-placeholder">IXV</div></div><h3>{item.nombre}</h3><p>{item.descripcion??"Servicio técnico sujeto a revisión de compatibilidad."}</p><strong className="service-price">{item.modalidad==="cotizacion"?"Precio por cotizar":`S/ ${Number(item.precio).toFixed(2)}`}</strong><button className="button secondary full" onClick={() => onAdd({id:item.id,sourceId:item.id,kind:"service",name:item.nombre,platform:item.plataforma,category:"Servicio técnico",price:item.modalidad==="cotizacion"?"Por cotizar":`S/ ${Number(item.precio).toFixed(2)}`,image:"",description:item.descripcion??"Servicio técnico"})}>Agregar al pedido <span>＋</span></button></article>;
 }
 
-function FlashingView() {
-  return <div className="content-wrap page-view"><PageIntro eyebrow="SERVICIOS PARA CONSOLAS" title={<>Flasheo y configuración<br /><em>a tu medida.</em></>} text="Conoce los servicios disponibles para tu consola. La compatibilidad y los detalles se revisan antes de coordinar." badge="ATENCIÓN PERSONALIZADA" /><div className="service-grid">{services.map((item) => <FlasingCard key={item.short} item={item} />)}</div><div className="notice-panel"><span>i</span><div><strong>Importante</strong><p>El servicio depende del modelo, versión y estado de tu consola. Primero confirmaremos contigo si es compatible.</p></div></div></div>;
+function FlashingView({services,onAdd}:{services:ApiService[];onAdd:(product:Product)=>void}) {
+  return <div className="content-wrap page-view"><PageIntro eyebrow="SERVICIOS PARA CONSOLAS" title={<>Flasheo y configuración<br /><em>a tu medida.</em></>} text="Conoce los servicios disponibles para tu consola. La compatibilidad y los detalles se revisan antes de coordinar." badge="ATENCIÓN PERSONALIZADA" /><div className="service-grid">{services.map((item) => <FlasingCard key={item.id} item={item} onAdd={onAdd} />)}</div><div className="notice-panel"><span>i</span><div><strong>Importante</strong><p>El servicio depende del modelo, versión y estado de tu consola. Primero confirmaremos contigo si es compatible.</p></div></div></div>;
 }
 
 function GamesView({ platform, setPlatform, category, setCategory, categories, products, loading, error, onAdd }: {
