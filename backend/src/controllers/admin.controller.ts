@@ -222,3 +222,30 @@ export async function updateUser(req:Request,res:Response){
  if(String(req.params.id)===req.authUser?.id&&parsed.data.activo===false){res.status(400).json({error:"CANNOT_DISABLE_SELF"});return;}
  try{const result=await pool!.query(`UPDATE usuarios u SET activo=COALESCE($1,u.activo),rol_id=COALESCE((SELECT id FROM roles WHERE nombre=$2),u.rol_id),updated_at=NOW() WHERE u.id=$3 RETURNING u.id`,[parsed.data.activo??null,parsed.data.rol??null,req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Usuario actualizado."});}catch(e){fail(res,e);}
 }
+
+
+const serviceAdminSchema=z.object({
+ nombre:z.string().trim().min(2).max(160),
+ plataforma:z.enum(["PS3","PS4","XBOX360"]),
+ descripcion:z.string().max(3000).nullable().optional(),
+ modalidad:z.enum(["precio_fijo","cotizacion"]),
+ precio:z.number().min(0).nullable().optional(),
+ activo:z.boolean().optional()
+}).refine(v=>v.modalidad!=="precio_fijo"||v.precio!==null&&v.precio!==undefined,{message:"Indica un precio para el servicio fijo."});
+export async function listAdminServices(_req:Request,res:Response){
+ if(!db(res))return;
+ try{const result=await pool!.query("SELECT id,nombre,plataforma,descripcion,modalidad,precio,activo FROM servicios ORDER BY plataforma,nombre");res.json({data:result.rows});}catch(e){fail(res,e);}
+}
+export async function createAdminService(req:Request,res:Response){
+ if(!db(res))return;const parsed=serviceAdminSchema.safeParse(req.body);
+ if(!parsed.success){res.status(400).json({error:"INVALID_SERVICE",details:parsed.error.flatten().fieldErrors});return;}
+ try{const v=parsed.data;const result=await pool!.query("INSERT INTO servicios(nombre,plataforma,descripcion,modalidad,precio) VALUES($1,$2,$3,$4,$5) RETURNING id",[v.nombre,v.plataforma,v.descripcion??null,v.modalidad,v.modalidad==="cotizacion"?null:v.precio]);res.status(201).json({id:result.rows[0].id});}catch(e){fail(res,e);}
+}
+export async function updateAdminService(req:Request,res:Response){
+ if(!db(res))return;const parsed=serviceAdminSchema.partial().safeParse(req.body);
+ if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_SERVICE"});return;}
+ try{const v=parsed.data;const fields=Object.entries(v).map(([k,value])=>[k,value] as [string,unknown]);if(v.modalidad==="cotizacion")fields.push(["precio",null]);const values=fields.map(([,value])=>value);values.push(req.params.id);const result=await pool!.query(`UPDATE servicios SET ${fields.map(([key],i)=>key+"=$"+(i+1)).join(",")},updated_at=NOW() WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Servicio actualizado."});}catch(e){fail(res,e);}
+}
+export async function deactivateAdminService(req:Request,res:Response){
+ if(!db(res))return;try{const result=await pool!.query("UPDATE servicios SET activo=FALSE,updated_at=NOW() WHERE id=$1 RETURNING id",[req.params.id]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Servicio desactivado."});}catch(e){fail(res,e);}
+}
