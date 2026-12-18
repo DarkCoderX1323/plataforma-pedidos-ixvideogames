@@ -208,7 +208,7 @@ export async function listOrders(_req:Request,res:Response){
   COALESCE((SELECT json_agg(json_build_object('nombre',pj.nombre_snapshot,'plataforma',pj.plataforma_snapshot,'cantidad',pj.cantidad,'precio',pj.precio_unitario,'peso_mb',pj.peso_unitario_mb)) FROM pedido_juegos pj WHERE pj.pedido_id=p.id),'[]'::json) AS juegos,
   COALESCE((SELECT json_agg(json_build_object('nombre',pp.nombre_snapshot,'cantidad',pp.cantidad,'precio',pp.precio_unitario)) FROM pedido_productos pp WHERE pp.pedido_id=p.id),'[]'::json) AS productos,
   COALESCE((SELECT json_agg(json_build_object('nombre',ps.nombre_snapshot,'plataforma',ps.plataforma_snapshot,'modalidad',ps.modalidad_snapshot,'precio',ps.precio_unitario,'modelo',ps.modelo_consola,'version',ps.version_sistema,'modificacion',ps.modificacion_actual,'descripcion',ps.descripcion_cliente)) FROM pedido_servicios ps WHERE ps.pedido_id=p.id),'[]'::json) AS servicios
- FROM pedidos p ORDER BY p.created_at DESC LIMIT 250");res.json({data:result.rows});}catch(e){fail(res,e);}
+ FROM pedidos p ORDER BY p.created_at DESC LIMIT 250`);res.json({data:result.rows});}catch(e){fail(res,e);}
 }
 export async function updateOrder(req:Request,res:Response){
  if(!db(res))return;const parsed=orderStatusSchema.safeParse(req.body);if(!parsed.success){res.status(400).json({error:"INVALID_ORDER",details:parsed.error.flatten().fieldErrors});return;}
