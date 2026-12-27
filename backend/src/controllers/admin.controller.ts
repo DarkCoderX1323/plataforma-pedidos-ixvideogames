@@ -251,7 +251,19 @@ export async function createAdminService(req:Request,res:Response){
 export async function updateAdminService(req:Request,res:Response){
  if(!db(res))return;const parsed=serviceAdminSchemaBase.partial().safeParse(req.body);
  if(!parsed.success||!Object.keys(parsed.data??{}).length){res.status(400).json({error:"INVALID_SERVICE"});return;}
- try{const v=parsed.data;const fields=Object.entries(v).map(([k,value])=>[k,value] as [string,unknown]);if(v.modalidad==="cotizacion")fields.push(["precio",null]);const values=fields.map(([,value])=>value);values.push(String(req.params.id));const result=await pool!.query(`UPDATE servicios SET ${fields.map(([key],i)=>key+"=$"+(i+1)).join(",")},updated_at=NOW() WHERE id=$${values.length} RETURNING id`,values);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Servicio actualizado."});}catch(e){fail(res,e);}
+ try{
+  const current=await pool!.query("SELECT modalidad,precio FROM servicios WHERE id=$1",[String(req.params.id)]);
+  if(!current.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}
+  const v=parsed.data;
+  const nextMode=v.modalidad??current.rows[0].modalidad;
+  const nextPrice=v.precio!==undefined?v.precio:current.rows[0].precio;
+  if(nextMode==="precio_fijo"&&(nextPrice===null||nextPrice===undefined||Number(nextPrice)<0)){res.status(400).json({error:"PRICE_REQUIRED",message:"Un servicio con precio fijo necesita un precio válido."});return;}
+  const fields=Object.entries(v).map(([k,value])=>[k,value] as [string,unknown]);
+  if(v.modalidad==="cotizacion")fields.push(["precio",null]);
+  const values=fields.map(([,value])=>value);values.push(String(req.params.id));
+  const result=await pool!.query(`UPDATE servicios SET ${fields.map(([key],i)=>key+"=$"+(i+1)).join(",")},updated_at=NOW() WHERE id=${values.length} RETURNING id`,values);
+  res.json({message:"Servicio actualizado."});
+ }catch(e){fail(res,e);}
 }
 export async function deactivateAdminService(req:Request,res:Response){
  if(!db(res))return;try{const result=await pool!.query("UPDATE servicios SET activo=FALSE,updated_at=NOW() WHERE id=$1 RETURNING id",[String(req.params.id)]);if(!result.rowCount){res.status(404).json({error:"NOT_FOUND"});return;}res.json({message:"Servicio desactivado."});}catch(e){fail(res,e);}
