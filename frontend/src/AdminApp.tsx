@@ -146,7 +146,8 @@ export default function AdminApp(){
 function asOrderLines(value:unknown):Record<string,unknown>[] { return Array.isArray(value)?value as Record<string,unknown>[]:[]; }
 function money(value:unknown):string { const amount=Number(value??0);return Number.isFinite(amount)?"S/ "+amount.toFixed(2):"Por cotizar"; }
 function AdminOrderCard({row,onStatusChange}:{row:AdminRow;onStatusChange:(status:string)=>Promise<void>}){
- const rawPhone=String(row.telefono_cliente??"").replace(/\\D/g,"");\n const phone=rawPhone.length===9?"51"+rawPhone:rawPhone;
+ const rawPhone=String(row.telefono_cliente??"").replace(/\D/g,"");
+ const phone=rawPhone.length===9?"51"+rawPhone:rawPhone;
  const status=String(row.estado??"pendiente");
  const games=asOrderLines(row.juegos),products=asOrderLines(row.productos),services=asOrderLines(row.servicios);
  const statusOptions=["pendiente","contactado","confirmado","en_proceso","completado","cancelado"];
