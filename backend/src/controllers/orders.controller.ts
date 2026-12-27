@@ -119,7 +119,7 @@ export async function createGuestOrder(req: Request, res: Response) {
       ? "Uno o más videojuegos no tienen peso operativo verificado. Confirmar capacidad antes de cerrar el pedido."
       : null;
     const adminNote = [quoteNote, weightNote].filter(Boolean).join("\n");
-    const notes = [input.cliente.notas?.trim(), quoteNote, weightNote].filter(Boolean).join("\n\n") || null;
+    const notes = input.cliente.notas?.trim() || null;
     const order = await client.query(
       `INSERT INTO pedidos
        (codigo,nombre_cliente,telefono_cliente,email_cliente,espacio_libre_mb,peso_total_mb,subtotal,total,notas_cliente,notas_admin)
