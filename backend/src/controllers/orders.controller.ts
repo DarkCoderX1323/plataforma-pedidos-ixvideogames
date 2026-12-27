@@ -58,7 +58,7 @@ export async function createGuestOrder(req: Request, res: Response) {
 
     let subtotal = 0;
     let totalWeight = 0;
-    const gameRows: Array<{id:number; nombre:string; plataforma:string; peso:number; precio:number; cantidad:number}> = [];
+    const gameRows: Array<{id:number; nombre:string; plataforma:string; peso:number; pesoPendiente:boolean; precio:number; cantidad:number}> = [];
     const productRows: Array<{id:number; nombre:string; precio:number; cantidad:number}> = [];
     const serviceRows: Array<{id:number; nombre:string; plataforma:string; modalidad:string; precio:number; modelo:string|null; version:string|null; modificacion:string|null; descripcion:string|null}> = [];
 
@@ -73,7 +73,7 @@ export async function createGuestOrder(req: Request, res: Response) {
       const row = result.rows[0];
       const peso = Number(row.peso_base_mb ?? 0);
       const precio = Number(row.precio_base);
-      gameRows.push({id:item.id,nombre:row.nombre,plataforma:row.plataforma,peso,precio,cantidad:item.cantidad});
+      gameRows.push({id:item.id,nombre:row.nombre,plataforma:row.plataforma,peso,pesoPendiente:row.peso_base_mb === null,precio,cantidad:item.cantidad});
       subtotal += precio * item.cantidad;
       totalWeight += peso * item.cantidad;
     }
@@ -115,12 +115,16 @@ export async function createGuestOrder(req: Request, res: Response) {
     const quoteNote = serviceRows.some(s => s.modalidad === "cotizacion")
       ? "Incluye servicio(s) pendiente(s) de cotización. El total mostrado no incluye esos servicios."
       : null;
-    const notes = [input.cliente.notas?.trim(), quoteNote].filter(Boolean).join("\n\n") || null;
+    const weightNote = gameRows.some(g => g.pesoPendiente)
+      ? "Uno o más videojuegos no tienen peso operativo verificado. Confirmar capacidad antes de cerrar el pedido."
+      : null;
+    const adminNote = [quoteNote, weightNote].filter(Boolean).join("\n");
+    const notes = [input.cliente.notas?.trim(), quoteNote, weightNote].filter(Boolean).join("\n\n") || null;
     const order = await client.query(
       `INSERT INTO pedidos
        (codigo,nombre_cliente,telefono_cliente,email_cliente,espacio_libre_mb,peso_total_mb,subtotal,total,notas_cliente,notas_admin)
        VALUES($1,$2,$3,$4,$5,$6,$7,$7,$8,$9) RETURNING id,codigo,total,estado`,
-      [code,input.cliente.nombre,input.cliente.telefono,input.cliente.email || null,input.espacio_libre_mb ?? null,totalWeight,subtotal,notes,quoteNote]
+      [code,input.cliente.nombre,input.cliente.telefono,input.cliente.email || null,input.espacio_libre_mb ?? null,totalWeight,subtotal,notes,adminNote]
     );
     const orderId = Number(order.rows[0].id);
 
