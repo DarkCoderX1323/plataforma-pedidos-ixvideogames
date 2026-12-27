@@ -146,12 +146,12 @@ export default function AdminApp(){
 function asOrderLines(value:unknown):Record<string,unknown>[] { return Array.isArray(value)?value as Record<string,unknown>[]:[]; }
 function money(value:unknown):string { const amount=Number(value??0);return Number.isFinite(amount)?"S/ "+amount.toFixed(2):"Por cotizar"; }
 function AdminOrderCard({row,onStatusChange}:{row:AdminRow;onStatusChange:(status:string)=>Promise<void>}){
- const phone=String(row.telefono_cliente??"").replace(/\\D/g,"");
+ const rawPhone=String(row.telefono_cliente??"").replace(/\\D/g,"");\n const phone=rawPhone.length===9?"51"+rawPhone:rawPhone;
  const status=String(row.estado??"pendiente");
  const games=asOrderLines(row.juegos),products=asOrderLines(row.productos),services=asOrderLines(row.servicios);
  const statusOptions=["pendiente","contactado","confirmado","en_proceso","completado","cancelado"];
  return <article className="admin-order-card">
-  <header><div><span className="eyebrow">PEDIDO · {String(row.codigo??"")}</span><h3>{String(row.nombre_cliente??"Cliente")}</h3><small>{String(row.created_at??"")}</small></div><span className={"order-status status-"+status}>{status.replaceAll("_"," ")}</span></header>
+  <header><div><span className="eyebrow">PEDIDO · {String(row.codigo??"")}</span><h3>{String(row.nombre_cliente??"Cliente")}</h3><small>{row.created_at?new Date(String(row.created_at)).toLocaleString("es-PE"):"Fecha no disponible"}</small></div><span className={"order-status status-"+status}>{status.replaceAll("_"," ")}</span></header>
   <div className="admin-order-contact"><span>☎ {String(row.telefono_cliente??"—")}</span><span>✉ {String(row.email_cliente??"Sin correo")}</span>{phone&&<a href={"https://wa.me/"+phone} target="_blank" rel="noreferrer">Abrir WhatsApp ↗</a>}</div>
   <div className="admin-order-lines">
    {games.map((line,i)=><div key={"g"+i}><span>Juego · {String(line.nombre)} ({String(line.plataforma??"")}) × {String(line.cantidad??1)}</span><strong>{money(Number(line.precio??0)*Number(line.cantidad??1))}</strong>{Number(line.peso_mb??0)===0&&<small>Peso pendiente de verificación</small>}</div>)}
@@ -159,7 +159,7 @@ function AdminOrderCard({row,onStatusChange}:{row:AdminRow;onStatusChange:(statu
    {services.map((line,i)=><div key={"s"+i}><span>Servicio · {String(line.nombre)} ({String(line.plataforma??"")})</span><strong>{line.modalidad==="cotizacion"?"Por cotizar":money(line.precio)}</strong><small>{[line.modelo,line.version,line.modificacion,line.descripcion].filter(Boolean).join(" · ")}</small></div>)}
   </div>
   <div className="admin-order-footer"><div><small>Espacio declarado: {row.espacio_libre_mb?(Number(row.espacio_libre_mb)/1024).toFixed(1)+" GB":"No aplica / no declarado"}</small><strong>Total actual: {money(row.total)}</strong></div><label>Estado<select value={status} onChange={e=>void onStatusChange(e.target.value)}>{statusOptions.map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}</select></label></div>
-  {row.notas_cliente&&<p className="admin-order-note"><strong>Notas del cliente:</strong> {String(row.notas_cliente)}</p>}
-  {row.notas_admin&&<p className="admin-order-note"><strong>Nota interna:</strong> {String(row.notas_admin)}</p>}
+  {Boolean(row.notas_cliente)&&<p className="admin-order-note"><strong>Notas del cliente:</strong> {String(row.notas_cliente)}</p>}
+  {Boolean(row.notas_admin)&&<p className="admin-order-note"><strong>Nota interna:</strong> {String(row.notas_admin)}</p>}
  </article>;
 }
