@@ -12,7 +12,14 @@ const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
+const allowedOrigins = (env.CORS_ORIGINS ?? env.CORS_ORIGIN).split(",").map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) { callback(null, true); return; }
+    callback(new Error("CORS_ORIGIN_NOT_ALLOWED"));
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: "1mb" }));
 
 app.use("/api/health", healthRouter);
