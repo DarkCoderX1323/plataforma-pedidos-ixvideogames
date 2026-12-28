@@ -22,9 +22,12 @@ healthRouter.get("/database", async (_request, response) => {
 
   try {
     await checkDatabaseConnection();
-    response.status(200).json({
-      status: "ok",
+    const schema = await pool.query("SELECT to_regclass('public.servicios') AS servicios, to_regclass('public.pedido_servicios') AS pedido_servicios");
+    const migrationsReady = Boolean(schema.rows[0]?.servicios && schema.rows[0]?.pedido_servicios);
+    response.status(migrationsReady ? 200 : 503).json({
+      status: migrationsReady ? "ok" : "schema_incomplete",
       database: "connected",
+      migrations: { guestOrdersServices: migrationsReady },
       timestamp: new Date().toISOString()
     });
   } catch {
