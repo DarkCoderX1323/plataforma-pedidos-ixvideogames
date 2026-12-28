@@ -47,7 +47,7 @@ No ejecutar las migraciones a ciegas ni importar datos de prueba en producción.
 
 El despliegue no crea un usuario administrador automáticamente.
 
-Desde un entorno seguro con `DATABASE_URL` y `AUTH_SECRET` configurados, ejecutar el script administrativo documentado en el backend. No habilitar un registro público de administradores. Confirmar primero la ruta y los parámetros de `backend/scripts/create-admin.mjs`; no compartir credenciales en chats ni commits.
+Desde la Shell del servicio de Render (o una terminal segura conectada a la base de producción), ejecutar `cd backend && npm run admin:create`. El script solicita correo, nombre y contraseña de forma interactiva, y crea o actualiza el usuario con rol administrador. Usa una contraseña única de al menos 15 caracteres. No habilitar un registro público de administradores ni compartir credenciales en chats o commits.
 
 ## Pruebas antes de publicar
 
