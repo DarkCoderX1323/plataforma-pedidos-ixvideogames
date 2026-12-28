@@ -43,10 +43,9 @@ export interface ApiProduct {
 
 async function request<T>(path: string): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, { credentials: "include" });
-  if (!response.ok) {
-    throw new Error(`La API respondió con estado ${response.status}`);
-  }
-  return response.json() as Promise<T>;
+  const body = await response.json().catch(() => null) as { message?: string } | null;
+  if (!response.ok) throw new Error(body?.message ?? `La API respondió con estado ${response.status}`);
+  return body as T;
 }
 
 export function checkApiHealth() {
@@ -97,7 +96,7 @@ export async function createGuestOrder(payload: GuestOrderPayload) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
   });
-  const body = await response.json();
+  const body = await response.json().catch(() => ({})) as { message?: string };
   if (!response.ok) throw new Error(body.message ?? "No se pudo registrar el pedido.");
   return body as { message: string; order: { codigo: string; estado: string; subtotal: number; peso_total_mb: number; requiere_cotizacion: boolean } };
 }
