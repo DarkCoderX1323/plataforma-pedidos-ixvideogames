@@ -16,7 +16,7 @@ const allowedOrigins = (env.CORS_ORIGINS ?? env.CORS_ORIGIN).split(",").map((ori
 app.use(cors({
   origin(origin, callback) {
     if (!origin || allowedOrigins.includes(origin)) { callback(null, true); return; }
-    callback(new Error("CORS_ORIGIN_NOT_ALLOWED"));
+    callback(null, false);
   },
   credentials: true
 }));
